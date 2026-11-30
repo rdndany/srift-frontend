@@ -129,6 +129,7 @@ uniform vec3 uBaseGrass;
 uniform vec3 uBaseWater;
 uniform vec3 uAmbient;
 uniform float uFill;
+uniform float uNight;
 uniform vec3 uSun;
 uniform vec3 uLightDir;
 uniform float uWind;
@@ -643,6 +644,16 @@ ${HERO_TILES.map((n) => {
   }
   vec3 L = max(skyRGB, blkRGB) + 0.3 * min(skyRGB, blkRGB);
   L = mix(L, vec3(1.15), aux.g);
+  // Night Vision: not a grey lift of everything (it flattens the world), but a soft cool moonlight that lies round the drinker, strongest near
+  // and thinning out over fifty blocks, kept in shape by the faces (tops catch more than sides) and by the baked shade of the corners.
+  // It only fills in what is dark: a torch, the sun or the day stay as they are.
+  if (uNight > 0.001) {
+    float nvDist = length(cameraPosition - vWorld);
+    float nvReach = 1.0 - smoothstep(4.0, 60.0, nvDist);
+    float nvShape = 0.62 + 0.38 * clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
+    vec3 nv = vec3(0.27, 0.40, 0.50) * (0.3 + 0.7 * nvReach * nvReach) * nvShape * uNight;
+    L = max(L, nv) + 0.25 * min(L, nv);
+  }
   // A pool with no sky at all keeps a little light. Night water still follows the moon: it is not painted the colour of noon.
   if (water) L = max(L, vec3(0.05, 0.07, 0.11) * (uFill / 0.035));
 
@@ -799,6 +810,8 @@ export interface ChunkMaterials {
    */
   setMultisampled(on: boolean): void;
   setLighting(l: ChunkLighting): void;
+  /** How much a Night Vision potion lights the dark (0..1): a cool light round the player that thins out with distance. */
+  setNightVision(v: number): void;
   /** Hand the sun's shadow map to the terrain shader, or pass null to switch shadows off. */
   setShadow(map: THREE.Texture | null, matrix: THREE.Matrix4, texel: number, range: number): void;
   /** The drawing of the first map before the newest one, which the newest is fading in over (blend 0..1 = how far in it is), or null for none. */
@@ -864,6 +877,7 @@ export function createChunkMaterials(atlas: Atlas): ChunkMaterials {
     uFogFar: { value: 120 },
     uAmbient: { value: new THREE.Color(0.54, 0.6, 0.75) },
     uFill: { value: 0.035 },
+    uNight: { value: 0 },
     uSun: { value: new THREE.Color(0.5, 0.45, 0.31) },
     uSunDir: { value: new THREE.Vector3(0, 1, 0) },
     uLightDir: { value: new THREE.Vector3(0, 1, 0) },
@@ -952,6 +966,9 @@ export function createChunkMaterials(atlas: Atlas): ChunkMaterials {
     setMultisampled(on) {
       opaque.alphaToCoverage = on;
       opaque.uniforms.uAlphaTest.value = on ? 0.02 : 0.5;
+    },
+    setNightVision(v) {
+      shared.uNight.value = v;
     },
     setLighting(l) {
       shared.uAmbient.value.copy(l.ambient);

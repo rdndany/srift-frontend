@@ -125,6 +125,18 @@
 #target-frame .tf-fx .guard { color: #cfd6e8; }
 #target-frame .tf-fx .shield { color: #b9a4ff; }
 #target-frame .tf-fx .evade { color: #b6f08a; }
+#target-frame .tf-fx .speed { color: #6fe6ff; }
+#target-frame .tf-fx .healing { color: #ff6a82; }
+#target-frame .tf-fx .antidote { color: #7ee08a; }
+#target-frame .tf-fx .fire { color: #ff8a50; }
+#target-frame .tf-fx .water { color: #5fe0d0; }
+#target-frame .tf-fx .night { color: #8f8fff; }
+#target-frame .tf-fx .stoneskin { color: #c3c8d2; }
+#target-frame .tf-fx .leaping { color: #d8f27a; }
+#target-frame .tf-fx .mining { color: #e6a850; }
+#target-frame .tf-fx .wisdom { color: #d08cff; }
+#target-frame .tf-fx .regen { color: #ff9fc0; }
+#target-frame .tf-fx .jewels { color: #ffd84a; }
 #target-frame .tf-sub {
   display: flex;
   align-items: center;

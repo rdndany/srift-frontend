@@ -14,7 +14,7 @@ export interface TokenLiveInfo {
   supply: string | null;
   withdrawals: boolean;
   tiers: Record<AchTier, number>;
-  limits: { dailyPool: number; walletDailyReward: number; minWithdraw: number; walletDailyWithdraw: number; clearRewards: number[]; slotPrices: number[]; stashPrices: number[]; bountyRewards: number[]; outfitPrices: number[]; keyPrice: number };
+  limits: { dailyPool: number; walletDailyReward: number; minWithdraw: number; walletDailyWithdraw: number; clearRewards: number[]; slotPrices: number[]; stashPrices: number[]; bountyRewards: number[]; outfitPrices: number[]; keyPrice: number; kitPrice?: number };
   /** `spentTotal`: what players spent in the game. It is not burned: it stays in the treasury. */
   pool: { paidToday: number; paidTotal: number; withdrawnTotal: number; spentTotal: number };
   explorer: { token: string; tx: string; suffix: string } | null;
@@ -58,6 +58,8 @@ export interface TokenMe {
   outfits: OutfitInfo[];
   /** How many slots of the Stash are free (an outfit needs one); null when it cannot be read. */
   stashFree: number | null;
+  /** Free slots in the bags of the hero in the game (an item bought goes straight in); null when it is not in the game. */
+  bagFree?: number | null;
 }
 
 export interface OutfitInfo {

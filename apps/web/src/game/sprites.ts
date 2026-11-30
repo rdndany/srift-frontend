@@ -1,6 +1,6 @@
 import { ICON_COLORS, OUTFIT_ICONS } from './outfitIcons';
 import { HOLLOW_KING_ICONS } from './hollowKingIcons';
-import { ACCESSORY_MATERIALS, ARMOR_MATERIALS, ARMOR_SLOTS, COMPANIONS, WINGS, OUTFITS, OUTFIT_CLASSES, BED_RED, COMPASS_FRAMES, DYE_NAMES, DYE_RGB, TILE_PX, TOOL_KINDS, TOOL_MATERIALS, type AccessoryMaterial, type ArmorMaterial, type ArmorSlot, type CompanionDef, type WingDef, type OutfitClass, type OutfitDef, type ToolKind, type ToolMaterial } from '@solrift/shared';
+import { ACCESSORY_MATERIALS, ARMOR_MATERIALS, ARMOR_SLOTS, COMPANIONS, WINGS, OUTFITS, OUTFIT_CLASSES, BED_RED, COMPASS_FRAMES, DYE_NAMES, DYE_RGB, POTIONS, TILE_PX, TOOL_KINDS, TOOL_MATERIALS, type AccessoryMaterial, type ArmorMaterial, type ArmorSlot, type CompanionDef, type WingDef, type OutfitClass, type OutfitDef, type ToolKind, type ToolMaterial } from '@solrift/shared';
 
 /**
  * Procedural item sprites (16x16). Each sprite is rasterised once into an RGBA
@@ -566,6 +566,110 @@ function codexGrid(): Cell[] {
   // The corner studs.
   for (const [x, y] of [[4, 2], [11, 2], [4, 13], [11, 13]] as const) g[y * N + x] = [255, 238, 150];
   return outline(g);
+}
+
+/**
+ * The Repair Kit: a red toolbox with a steel handle, a steel band across the lid and a gold cross on the front, so it reads as
+ * a kit that mends (and never as a chest or a book).
+ */
+function repairKitGrid(): Cell[] {
+  const g = blank();
+  const tone = (c: RGB, d: number): RGB => [Math.max(0, Math.min(255, c[0] + d)), Math.max(0, Math.min(255, c[1] + d)), Math.max(0, Math.min(255, c[2] + d))];
+  const red: RGB = [182, 48, 42];
+  const steel: RGB = [208, 214, 224];
+  const gold: RGB = [250, 210, 70];
+  // The handle: an arch above the lid.
+  for (const [x, y] of [[5, 3], [6, 2], [7, 2], [8, 2], [9, 2], [10, 3], [5, 4], [10, 4]] as const) g[y * N + x] = tone(steel, y === 2 ? 8 : -22);
+  // The box: x 2..13, y 5..13. The lid is the top three rows, the band between lid and body is steel.
+  fillShape(
+    g,
+    (x, y) => x >= 2 && x <= 13 && y >= 5 && y <= 13,
+    (x, y) => {
+      if (y === 8) return tone(steel, -30);
+      if (y === 5) return tone(red, 34);
+      if (y === 13) return tone(red, -52);
+      if (x === 2) return tone(red, 18);
+      if (x === 13) return tone(red, -40);
+      return tone(red, Math.floor(hashPx(x, y) * 12) - 5 - (y >= 11 ? 14 : 0));
+    },
+  );
+  // The latch on the band, and the rivets in the corners.
+  for (const [x, y] of [[7, 8], [8, 8]] as const) g[y * N + x] = steel;
+  for (const [x, y] of [[3, 6], [12, 6], [3, 12], [12, 12]] as const) g[y * N + x] = tone(steel, -18);
+  // The cross on the front.
+  for (const [x, y] of [[7, 10], [8, 10], [7, 11], [8, 11], [6, 10], [9, 10], [6, 11], [9, 11], [7, 9], [8, 9], [7, 12], [8, 12]] as const) g[y * N + x] = tone(gold, y === 9 || x === 6 ? 6 : -10);
+  return outline(g);
+}
+
+/**
+ * A potion: a glass bottle with a cork, full of a glowing liquid, and a pale bolt on the glass for speed. The small one is a slim vial, the
+ * large one a round flask, so the two are told apart at a glance.
+ */
+/** The little pictures on the glass of the potions: 4 wide and 5 high, '#' light and 'o' dark. */
+const POTION_MARKS: Record<string, readonly string[]> = {
+  speed: ['..##', '.##.', '####', '.##.', '##..'],
+  healing: ['.##.', '.##.', '####', '.##.', '.##.'],
+  antidote: ['...#', '..#.', '#.#.', '.#..', '....'],
+  fire: ['#...', '##.#', '####', '####', '.##.'],
+  water: ['.##.', '.##.', '####', '####', '####'],
+  night: ['....', '.##.', '#oo#', '.##.', '....'],
+  stoneskin: ['####', '####', '####', '.##.', '.##.'],
+  leaping: ['.##.', '####', '.##.', '.##.', '.##.'],
+  mining: ['####', '#.#.', '..#.', '..#.', '..#.'],
+  wisdom: ['#..#', '.##.', '.##.', '#..#', '....'],
+  regen: ['#..#', '####', '####', '.##.', '....'],
+  jewels: ['.##.', '####', '####', '.##.', '....'],
+};
+
+function potionGrid(liquid: RGB, large: boolean, effect = 'speed'): Cell[] {
+  const g = blank();
+  const tone = (c: RGB, d: number): RGB => [Math.max(0, Math.min(255, c[0] + d)), Math.max(0, Math.min(255, c[1] + d)), Math.max(0, Math.min(255, c[2] + d))];
+  const glass: RGB = [214, 230, 240];
+  const cork: RGB = [170, 124, 70];
+  // The neck and the cork.
+  for (const [x, y] of [[7, 1], [8, 1], [7, 2], [8, 2]] as const) g[y * N + x] = tone(cork, y === 1 ? 14 : -10);
+  for (const y of [3, 4]) for (const x of [6, 9]) g[y * N + x] = tone(glass, -30);
+  for (const y of [3, 4]) for (const x of [7, 8]) g[y * N + x] = tone(glass, 14);
+  // The body: a slim vial (x 5..10) or a round flask (x 3..12).
+  const half = large ? 4.6 : 2.9;
+  const top = large ? 6 : 5;
+  const bottom = 14;
+  fillShape(
+    g,
+    (x, y) => {
+      if (y < top || y > bottom) return false;
+      const t = (y - top) / (bottom - top);
+      // The flask swells in the middle and rounds off at the bottom; the vial is straight.
+      const w = large ? half * Math.sin(Math.min(1, 0.35 + t * 1.15) * Math.PI * 0.62 + 0.25) : half;
+      return Math.abs(x - 7.5) <= Math.min(half, w) + 0.45;
+    },
+    (x, y) => {
+      const edge = Math.abs(x - 7.5) > (large ? half - 1 : half - 0.6) || y === bottom;
+      if (edge) return tone(glass, x > 8 ? -50 : -20);
+      if (y < top + 2) return tone(glass, 6); // the air above the liquid
+      return tone(liquid, Math.floor(hashPx(x, y) * 14) - 6 + (x < 7 ? 22 : 0) - (y >= bottom - 1 ? 22 : 0));
+    },
+  );
+  // The mark of the effect on the front of the glass.
+  const mark = POTION_MARKS[effect] ?? POTION_MARKS.speed;
+  mark.forEach((row, dy) => {
+    for (let dx = 0; dx < row.length; dx++) {
+      if (row[dx] === '#') g[(8 + dy) * N + 6 + dx] = [240, 250, 255];
+      else if (row[dx] === 'o') g[(8 + dy) * N + 6 + dx] = [40, 40, 80];
+    }
+  });
+  return outline(g);
+}
+
+/** The painters of the other potions (`potion_<effect>_<size>`): the colour of the liquid is the potion's own (see `POTIONS`). */
+function potionPainters(): Record<string, () => Cell[]> {
+  const out: Record<string, () => Cell[]> = {};
+  for (const p of POTIONS) {
+    if (p.effect === 'speed') continue;
+    const rgb: RGB = [parseInt(p.color.slice(1, 3), 16), parseInt(p.color.slice(3, 5), 16), parseInt(p.color.slice(5, 7), 16)];
+    out[`potion_${p.effect}_${p.size}`] = () => potionGrid(rgb, p.size === 'large', p.effect);
+  }
+  return out;
 }
 
 /** The cloth of each bag, smallest first: plain burlap, leather, then blue, green, purple and a dark violet for the rarest. */
@@ -3790,10 +3894,15 @@ const BUILDERS: Record<string, () => Cell[]> = {
   bag_6: () => bagGrid(6),
   emberstone: emberstoneGrid,
   codex_of_aurelion: codexGrid,
+  repair_kit: repairKitGrid,
+  speed_potion_small: () => potionGrid([86, 214, 250], false),
+  speed_potion_large: () => potionGrid([52, 150, 255], true),
+  ...potionPainters(),
   horn_fenrir: () => hornGrid([172, 66, 38], [236, 222, 186], [214, 96, 255]),
   horn_fenrir_black: () => hornGrid([48, 46, 58], [214, 204, 190], [255, 70, 50]),
   horn_fenrir_blue: () => hornGrid([44, 100, 204], [196, 232, 255], [96, 236, 255]),
   horn_fenrir_gold: () => hornGrid([238, 186, 50], [255, 246, 176], [255, 255, 190]),
+  horn_wolf: () => hornGrid([128, 112, 98], [226, 214, 190], [226, 190, 120]),
   compass: () => compassGrid(0),
   land_surveyor: landSurveyorGrid,
   jewel_dawn: () => jewelGrid('dawn'),

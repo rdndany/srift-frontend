@@ -28,6 +28,7 @@ import {
   Weather,
   makeGenerator,
   buildMove,
+  type PotionEffect,
   rooted,
   rushMove,
   newBook,
@@ -267,6 +268,10 @@ export class RemoteSession implements ClientSession {
   /** What the server says the roots or slowness on you leave of your speed (see Player.moveMul). */
   moveMul = 1;
   foodSick = 0;
+  /** Seconds left of each potion at work (the speed it gives is in moveMul, the jump in jumpMul). */
+  potions: Partial<Record<PotionEffect, number>> = {};
+  /** How many times as fast the feet leave the ground under a Leaping potion (see Player.jumpMul). */
+  jumpMul = 1;
   /** The bed this player lies in (only the way it points matters to the client), or null. */
   sleeping: { dir: number } | null = null;
   defense = 0;
@@ -601,7 +606,7 @@ export class RemoteSession implements ClientSession {
     // Wings make the wearer quicker, and carry them in the air at their own pace (see Player.wingFlying).
     const wingStack = this.wingSlot.get(0);
     const wings = wingStack ? (wingOfItem(wingStack.id) ?? null) : null;
-    const move = buildMove({ t: 'frame', dt: STEP, locked: true, ...input }, this.flying, canSprint, false, (mount ? mount.speed : (this.cls?.speedMul ?? 1)) * (this.moveMul > 0 ? this.moveMul : 1), wings, this.mode === 'survival' && !this.spectating);
+    const move = buildMove({ t: 'frame', dt: STEP, locked: true, ...input }, this.flying, canSprint, false, (mount ? mount.speed : (this.cls?.speedMul ?? 1)) * (this.moveMul > 0 ? this.moveMul : 1), wings, this.mode === 'survival' && !this.spectating, this.jumpMul);
     if (this.moveMul <= 0 && !this.flying) rooted(move);
     if (mount) {
       move.sneak = false;
@@ -801,6 +806,8 @@ export class RemoteSession implements ClientSession {
     this.poison = y.poison ?? 0;
     this.moveMul = y.mv ?? 1;
     this.foodSick = y.foodSick ?? 0;
+    this.potions = y.potions ?? {};
+    this.jumpMul = y.jm ?? 1;
     this.sleeping = y.sleeping > 0 ? { dir: y.sleeping - 1 } : null;
     this.riding = y.riding > 0 ? { id: y.riding } : null;
     this.mountIdx = y.mount ?? 0;

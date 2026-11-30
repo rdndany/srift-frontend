@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { QuestLog, type AchBoard, type MobKind, type BountyView, type BossView, type RiftView, type DungeonView, type AttrKey, type AuctionCommand, type AuctionView, type StashCommand, type StashView, type ClassView, type Container, type CreativeAmount, type GearRoll, type GearSpec, type ClassId, type StatusView, type MountView, type InspectView, type SocialAction, type SocialView, type DuelAct, type TradeAct, type TradeView, type Menu, type MenuKind, type PartyAction, type PartyMemberView, type QuestLogJSON, type RecipeBook } from '@solrift/shared';
+import { QuestLog, type PotionEffect, type AchBoard, type MobKind, type BountyView, type BossView, type RiftView, type DungeonView, type AttrKey, type AuctionCommand, type AuctionView, type StashCommand, type StashView, type ClassView, type Container, type CreativeAmount, type GearRoll, type GearSpec, type ClassId, type StatusView, type MountView, type InspectView, type SocialAction, type SocialView, type DuelAct, type TradeAct, type TradeView, type Menu, type MenuKind, type PartyAction, type PartyMemberView, type QuestLogJSON, type RecipeBook } from '@solrift/shared';
 import type { LandClaimView, LandDetail, LandPreview, LandPublicConfig, Perms } from '@solrift/shared';
 import type { ItemIcons } from '../game/icons';
 import type { MapData } from '../game/mapData';
@@ -70,6 +70,8 @@ export interface UiApi {
   togglePartyWindow(open?: boolean): void;
   /** The social window (key O): ask for its lists, add or drop a friend, ignore or hear somebody, look at a player. */
   toggleSocialWindow(open?: boolean): void;
+  /** Open or close the Shop window (the gift on the left edge, online only). */
+  toggleGiftShop(open?: boolean): void;
   toggleCodex(open?: boolean): void;
   socialRefresh(): void;
   socialAct(action: SocialAction, name: string): void;
@@ -261,6 +263,9 @@ export interface UiState {
   poison: number;
   /** Seconds of the Hunger sickness status effect left, rounded up. 0 hides the icon. */
   foodSick: number;
+  /** Seconds of a Speed potion left (0: none). */
+  /** The potions at work, with the seconds left of each (see PlayerFrame). */
+  potions: { effect: PotionEffect; left: number }[];
   /** Hardcore world: the hearts look different and death is final. */
   hardcore: boolean;
   /** Hardcore, after dying: no hotbar or vitals, only looking around. */
@@ -298,6 +303,10 @@ export interface UiState {
   /** The social window (O): its lists as the server last sent them, whether it is open, and the player being looked at. */
   social: SocialView | null;
   socialOpen: boolean;
+  /** Playing on a game server (the multiplayer realm), as against a world on this device. */
+  online: boolean;
+  /** The Shop window (the gift on the left edge): what $SOLRIFT buys, over the game with the mouse back. */
+  giftShopOpen: boolean;
   inspect: { name: string; view: InspectView | null } | null;
   /** The player the crosshair rests on (it stays a few seconds after you look away), for the target frame. `look` is their face. */
   target: { name: string; cls?: ClassId; level?: number; guild?: string; look?: number; hp?: number; hm?: number; se?: StatusView[] } | null;
@@ -341,6 +350,8 @@ export interface UiState {
   mount: MountView;
   /** What a jewel just did to the piece in this slot of the window (shown floating above it; `n` restarts it). */
   jewelFx: { n: number; slot: number; ok: boolean; kind: 'dawn' | 'rift' | 'bloom'; label: string; detail: string } | null;
+  /** A Repair Kit was right-clicked: the hero is choosing the piece of gear to repair (the menu says so). */
+  repairPick: boolean;
   /** The slot a Codex of Aurelion just filled (`slot` is the bag index; `n` restarts the glow). */
   gearGlow: { n: number; slot: number } | null;
   /** The Runic Altar's last inscription that failed (the window flashes and says so; `n` counts them). */
@@ -399,6 +410,7 @@ export const useUi = create<UiState>()(() => ({
   armor: 0,
   poison: 0,
   foodSick: 0,
+  potions: [],
   hardcore: false,
   spectating: false,
   sleeping: false,
@@ -419,6 +431,8 @@ export const useUi = create<UiState>()(() => ({
   partyOpen: false,
   social: null,
   socialOpen: false,
+  online: false,
+  giftShopOpen: false,
   inspect: null,
   target: null,
   mobTarget: null,
@@ -442,6 +456,7 @@ export const useUi = create<UiState>()(() => ({
   warmHud: false,
   mount: { mount: 0, pick: 0, cd: [0, 0] },
   jewelFx: null,
+  repairPick: false,
   gearGlow: null,
   altarFail: null,
   zone: null,

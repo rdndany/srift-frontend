@@ -1,0 +1,609 @@
+/* The Shop window (the gift on the left edge, multiplayer only): the categories at the left, a shelf of cards, and the thing you picked at the right.
+   It wears the party window's frame (`.log-card.party-card`) and the blocky look of the rest of the game: square corners, bronze edges, pixel pictures. */
+#shop-window {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  box-sizing: border-box;
+  padding-bottom: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(8, 6, 2, 0.4), rgba(0, 0, 0, 0.78));
+}
+#shop-window .sx-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(960px, 96vw);
+  height: min(640px, calc(100vh - 150px));
+}
+#shop-window .sx-frame > .title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#shop-window .sx-frame > .title svg {
+  image-rendering: pixelated;
+}
+
+/* The line under the title: what the shop is for, and what there is to spend. */
+.sx-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 24px 10px;
+}
+.sx-top p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-dim, #a48f6a);
+  text-shadow: 1px 1px 0 #000;
+}
+.sx-purse {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  background: linear-gradient(#1c1409, #0e0a05);
+  border: 2px solid;
+  border-color: #000 #5a4420 #5a4420 #000;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.5), 0 0 12px rgba(169, 107, 255, 0.18);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--w-dim, #a48f6a);
+  text-shadow: 1px 1px 0 #000;
+}
+.sx-purse b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  font-size: 17px;
+  letter-spacing: 1px;
+  color: #fff0b0;
+}
+
+/* The three parts. */
+.sx-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr) 270px;
+  gap: 10px;
+  padding: 0 18px 8px;
+}
+
+/* ---- the categories ---- */
+.sx-cats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sx-cat {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 6px;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  color: var(--w-dim, #a48f6a);
+  text-shadow: 1px 1px 0 #000;
+  background: linear-gradient(#17120d, #0f0c09);
+  border: 2px solid var(--w-edge, #0b0806);
+  box-shadow: inset 2px 2px 0 0 var(--w-bronze-lo, #4f360f), inset -2px -2px 0 0 var(--w-bronze-lo, #4f360f);
+}
+.sx-cat:hover {
+  color: var(--w-gold-hi, #ffe49a);
+}
+.sx-cat.on {
+  color: var(--w-gold-hi, #ffe49a);
+  background: linear-gradient(90deg, #4a3718, #231a0d);
+  box-shadow: inset 2px 2px 0 0 var(--w-bronze-hi, #d0a24c), inset -2px -2px 0 0 var(--w-bronze-lo, #4f360f), 0 0 10px rgba(230, 195, 106, 0.22);
+}
+.sx-cat.on::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  width: 6px;
+  height: 12px;
+  margin-top: -6px;
+  background: #e6c36a;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.sx-cat-pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: radial-gradient(circle at 40% 30%, #3a2a14, #120c06);
+  border: 2px solid #000;
+}
+.sx-cat-pic svg,
+.sx-cat-pic img {
+  display: block;
+  image-rendering: pixelated;
+}
+.sx-cat-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sx-cat-text b {
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.sx-cat-text small {
+  font-size: 9px;
+  line-height: 1.25;
+  color: #8a7650;
+}
+.sx-cat i {
+  flex: none;
+  min-width: 18px;
+  padding: 1px 4px;
+  font-style: normal;
+  font-size: 10px;
+  text-align: center;
+  color: #1b1208;
+  background: #c9a24a;
+}
+
+/* ---- the shelf ---- */
+.sx-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.32);
+  border: 2px solid;
+  border-color: #000 #3d2c12 #3d2c12 #000;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.45);
+  scrollbar-width: thin;
+  scrollbar-color: #8a6424 #0e0b08;
+}
+.sx-classes {
+  display: flex;
+  gap: 4px;
+}
+.sx-class {
+  flex: 1;
+  padding: 5px 4px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  color: var(--w-dim, #a48f6a);
+  text-shadow: 1px 1px 0 #000;
+  background: linear-gradient(#17120d, #0f0c09);
+  border: 2px solid var(--w-edge, #0b0806);
+  box-shadow: inset 2px 2px 0 0 var(--w-bronze-lo, #4f360f), inset -2px -2px 0 0 var(--w-bronze-lo, #4f360f);
+}
+.sx-class:hover {
+  color: var(--w-gold-hi, #ffe49a);
+}
+.sx-class.on {
+  color: var(--w-gold-hi, #ffe49a);
+  background: linear-gradient(#3a2d1a, #1f170d);
+  box-shadow: inset 2px 2px 0 0 var(--w-bronze-hi, #d0a24c), inset -2px -2px 0 0 var(--w-bronze-lo, #4f360f);
+}
+.sx-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sx-card {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 18px 6px 8px;
+  cursor: pointer;
+  font: inherit;
+  color: #e9dcb6;
+  text-shadow: 1px 1px 0 #000;
+  background: linear-gradient(180deg, #2a2116, #130e08);
+  border: 2px solid var(--w-edge, #0b0806);
+  box-shadow: inset 2px 2px 0 0 #4a3a22, inset -2px -2px 0 0 #07050a;
+  transition: transform 0.1s ease;
+}
+.sx-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--acc, #e6c36a);
+  opacity: 0.7;
+}
+.sx-card:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 2px 2px 0 0 var(--acc, #e6c36a), inset -2px -2px 0 0 #07050a, 0 0 10px color-mix(in srgb, var(--acc, #e6c36a) 40%, transparent);
+}
+.sx-card.on {
+  background: linear-gradient(180deg, #3b2e1a, #1a130a);
+  box-shadow: inset 2px 2px 0 0 #fff0b0, inset -2px -2px 0 0 #b08a30, 0 0 14px color-mix(in srgb, var(--acc, #e6c36a) 55%, transparent);
+}
+.sx-card.done {
+  opacity: 0.7;
+}
+.sx-tag {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.sx-plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--acc, #e6c36a) 38%, #1a1208), #0d0906 75%);
+  border: 2px solid #000;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acc, #e6c36a) 55%, #000);
+}
+.sx-plate svg,
+.sx-plate img {
+  display: block;
+  image-rendering: pixelated;
+}
+.sx-name {
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+  color: #fff0c4;
+}
+.sx-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: #fff0b0;
+  background: #0b0805;
+  border: 1px solid #5a4420;
+}
+.sx-price em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--w-dim, #a48f6a);
+}
+
+/* An empty place on the shelf, as in a bag. */
+.sx-hole {
+  min-height: 132px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 2px solid;
+  border-color: #000 #2e2212 #2e2212 #000;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.5);
+}
+.sx-count {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font-size: 10px;
+  font-weight: 400;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000, -1px 0 0 #000, 0 1px 0 #000;
+}
+
+/* ---- the thing you picked ---- */
+.sx-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 12px;
+  overflow: hidden;
+  background: linear-gradient(#1f1810, #0f0b07);
+  border: 2px solid;
+  border-color: #000 #3d2c12 #3d2c12 #000;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.45);
+}
+/* What it is scrolls; the price and the Buy button stay where they can be reached. */
+.sx-detail-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-right: 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #8a6424 #0e0b08;
+}
+.sx-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 6px 0 2px;
+}
+.sx-hero-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--acc, #e6c36a) 55%, transparent), transparent 68%);
+  animation: sx-pulse 3s ease-in-out infinite;
+}
+.sx-hero-plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--acc, #e6c36a) 30%, #1a1208), #0b0805 78%);
+  border: 3px solid #000;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--acc, #e6c36a) 65%, #000), 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+.sx-hero-plate svg,
+.sx-hero-plate img {
+  display: block;
+  image-rendering: pixelated;
+}
+.sx-detail h3 {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-align: center;
+  color: #ffe49a;
+  text-shadow: 1px 1px 0 #000;
+}
+.sx-kind {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-shadow: 1px 1px 0 #000;
+}
+.sx-blurb {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+  color: #cdb98a;
+  text-shadow: 1px 1px 0 #000;
+}
+.sx-swatch {
+  display: inline-flex;
+  gap: 5px;
+}
+.sx-swatch i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid #000;
+}
+.sx-facts {
+  width: 100%;
+  margin: 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sx-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 6px;
+  font-size: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  border-left: 2px solid var(--acc, #e6c36a);
+}
+.sx-facts dt {
+  color: #8a7650;
+  white-space: nowrap;
+}
+.sx-facts dd {
+  margin: 0;
+  text-align: right;
+  color: #e9dcb6;
+}
+.sx-pips {
+  display: inline-flex;
+  gap: 3px;
+  margin-top: 2px;
+}
+.sx-pips i {
+  width: 9px;
+  height: 9px;
+  background: #1a140c;
+  border: 1px solid #5a4420;
+}
+.sx-pips i.on {
+  background: var(--acc, #f0bc4c);
+  border-color: #fff0b0;
+}
+
+/* The price and the Buy button, at the foot of the panel. */
+.sx-checkout {
+  width: 100%;
+  flex: none;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 2px solid #3d2c12;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.sx-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  background: #0b0805;
+  border: 1px solid #5a4420;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--w-dim, #a48f6a);
+}
+.sx-total b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: #fff0b0;
+}
+.sx-buy {
+  padding: 9px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #2a1a05;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: linear-gradient(#ffe27a, #d9a22c);
+  border: 2px solid #1a1008;
+  box-shadow: inset 2px 2px 0 0 #fff4b8, inset -2px -2px 0 0 #8a5e12, 0 3px 0 #3a2508;
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+.sx-buy:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.sx-buy:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 2px 2px 0 0 #fff4b8, inset -2px -2px 0 0 #8a5e12, 0 1px 0 #3a2508;
+}
+.sx-buy.armed {
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+  letter-spacing: 1px;
+  font-size: 12px;
+  background: linear-gradient(#5fd05a, #2f8a2c);
+  box-shadow: inset 2px 2px 0 0 #b8f5a8, inset -2px -2px 0 0 #1c5a1a, 0 3px 0 #0d3a0c;
+  animation: sx-blink 0.7s ease-in-out infinite;
+}
+.sx-buy:disabled {
+  cursor: default;
+  filter: grayscale(0.85) brightness(0.65);
+  box-shadow: inset 2px 2px 0 0 #b9a770, inset -2px -2px 0 0 #4a3a12;
+}
+.sx-why {
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: center;
+  color: #e09a6a;
+  text-shadow: 1px 1px 0 #000;
+}
+.sx-sold {
+  padding: 9px 10px;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--w-dim, #a48f6a);
+  background: #0b0805;
+  border: 1px solid #5a4420;
+}
+
+.sx-empty {
+  margin: 14px 8px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--w-dim, #a48f6a);
+  text-shadow: 1px 1px 0 #000;
+}
+.sx-note {
+  margin: 0 18px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #b8f0a0;
+  background: rgba(40, 80, 30, 0.35);
+  border: 1px solid #3d6a2a;
+}
+.sx-note.bad {
+  color: #ffb8a0;
+  background: rgba(100, 30, 20, 0.4);
+  border-color: #7a2c20;
+}
+.sx-fine {
+  margin: 6px 24px 14px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #8a7650;
+  text-shadow: 1px 1px 0 #000;
+}
+
+@keyframes sx-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes sx-blink {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.18);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-hero-glow,
+  .sx-buy.armed {
+    animation: none;
+  }
+  .sx-card {
+    transition: none;
+  }
+}
+
+/* A narrow screen: the categories become a row, and the panel goes under the shelf. */
+@media (max-width: 760px) {
+  #shop-window .sx-frame {
+    height: calc(100vh - 100px);
+  }
+  .sx-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow-y: auto;
+  }
+  .sx-cats {
+    flex-direction: row;
+  }
+  .sx-cat {
+    flex: 1;
+  }
+  .sx-cat-text small,
+  .sx-cat i {
+    display: none;
+  }
+  .sx-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

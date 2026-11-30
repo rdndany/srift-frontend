@@ -127,7 +127,8 @@ export function MountBar() {
   const screen = useUi((s) => s.screen);
   if (mount.mount <= 0 || (screen !== 'none' && screen !== 'dead')) return null;
   const def = MOUNTS[mount.mount - 1];
-  const skills = [
+  // A plain mount has no skills: only its name shows.
+  const skills = def.power <= 0 ? [] : [
     { kind: 'bite' as const, key: 'LMB', skill: MOUNT_BITE, cd: mount.cd[0] },
     { kind: 'howl' as const, key: 'RMB', skill: MOUNT_HOWL, cd: mount.cd[1] },
   ];

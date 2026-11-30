@@ -233,6 +233,7 @@
   border: 2px solid #6d5420;
   box-shadow: 0 0 0 1px #0b0803, 0 2px 4px rgba(0, 0, 0, 0.45);
 }
+.pf-buff img,
 .pf-buff canvas {
   display: block;
   width: 100%;

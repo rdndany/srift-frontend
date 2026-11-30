@@ -43,6 +43,8 @@ const PALETTES: Record<MountId, Palette> = {
   fenrir: { armor: [86, 48, 40], dark: [44, 24, 22], trim: [236, 222, 186], fur: [172, 66, 38], furDark: [102, 38, 28], pad: [240, 232, 218], saddle: [92, 28, 32], leather: [112, 70, 42], eye: [214, 96, 255], tooth: [244, 236, 220], arc: [150, 130, 255] },
   fenrir_black: { armor: [40, 38, 46], dark: [18, 16, 22], trim: [214, 204, 190], fur: [52, 50, 60], furDark: [26, 25, 32], pad: [150, 146, 158], saddle: [60, 20, 22], leather: [80, 54, 38], eye: [255, 70, 50], tooth: [226, 218, 206], arc: [255, 90, 60] },
   fenrir_blue: { armor: [34, 54, 110], dark: [18, 30, 70], trim: [214, 232, 252], fur: [58, 108, 200], furDark: [30, 56, 134], pad: [226, 238, 252], saddle: [30, 44, 104], leather: [96, 80, 64], eye: [96, 236, 255], tooth: [240, 244, 250], arc: [90, 200, 255] },
+  // The plain wolf of the world: a grey-brown coat, a cream chest, a leather saddle and amber eyes. No plates, no horns, no spikes.
+  wolf: { armor: [96, 80, 66], dark: [52, 42, 34], trim: [226, 214, 190], fur: [128, 112, 98], furDark: [78, 66, 56], pad: [232, 224, 208], saddle: [112, 72, 44], leather: [120, 84, 54], eye: [236, 176, 70], tooth: [240, 232, 214], arc: [226, 190, 120] },
   fenrir_gold: { armor: [140, 92, 34], dark: [88, 56, 22], trim: [255, 242, 176], fur: [226, 170, 56], furDark: [158, 102, 32], pad: [255, 246, 222], saddle: [150, 60, 28], leather: [136, 88, 44], eye: [255, 255, 190], tooth: [255, 250, 232], arc: [255, 220, 90] },
 };
 
@@ -55,7 +57,7 @@ export function mountArc(id: MountId): [number, number, number] {
 /** What sets one Fenrir apart from the others besides its colours. */
 interface Style {
   /** The shape of the horns: swept back (the wolf of MU), a crown of prongs, tall antlers, or a curled ram's horn. */
-  horn: 'sweep' | 'crown' | 'antler' | 'ram';
+  horn: 'sweep' | 'crown' | 'antler' | 'ram' | 'none';
   /** How many lames the guards on the shoulders and the haunches have, and the size of the horns on them (1 = the usual). */
   lames: number;
   spikeK: number;
@@ -67,12 +69,15 @@ interface Style {
   tailSpikes: boolean;
   /** How many rows of strands the mane has down the neck. */
   maneRows: number;
+  /** A plain animal: no plates, no horns and no spikes on it. */
+  plain?: boolean;
 }
 
 const STYLES: Record<MountId, Style> = {
   fenrir: { horn: 'sweep', lames: 2, spikeK: 1, crystals: false, collar: false, tailSpikes: false, maneRows: 3 },
   fenrir_black: { horn: 'crown', lames: 3, spikeK: 1.3, crystals: false, collar: false, tailSpikes: true, maneRows: 2 },
   fenrir_blue: { horn: 'antler', lames: 1, spikeK: 1, crystals: true, collar: false, tailSpikes: false, maneRows: 4 },
+  wolf: { horn: 'none', lames: 0, spikeK: 1, crystals: false, collar: false, tailSpikes: false, maneRows: 2, plain: true },
   fenrir_gold: { horn: 'ram', lames: 2, spikeK: 1, crystals: false, collar: true, tailSpikes: false, maneRows: 3 },
 };
 
@@ -414,7 +419,7 @@ export class Fenrir {
       [0.72, 1.13, 0.3],
       [0.86, 1.03, 0.24],
     ];
-    for (const [z, y, h] of SPINE) {
+    for (const [z, y, h] of style.plain ? [] : SPINE) {
       ts.ellipsoid([0, y, z], [0.13, 0.05, 0.1], edged(1, 0.4), glint);
       vspike(t, [0, y, z + 0.02], [0, y + h * 0.6, z + 0.07], [0, y + h, z + 0.2], 0.045 + h * 0.06);
     }
@@ -427,7 +432,9 @@ export class Fenrir {
         const k = style.spikeK;
         vspike(t, a, [a[0] + (m[0] - a[0]) * k, a[1] + (m[1] - a[1]) * k, a[2] + (m[2] - a[2]) * k], [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], r * (0.8 + 0.2 * k));
       };
-      if (style.crystals) {
+      if (style.plain) {
+        // (nothing on the shoulders of a plain animal)
+      } else if (style.crystals) {
         vspike(t, [s * 0.36, 1.12, -0.5], [s * 0.38, 1.32, -0.5], [s * 0.4, 1.58, -0.52], 0.07);
         vspike(t, [s * 0.3, 1.14, -0.44], [s * 0.28, 1.3, -0.44], [s * 0.26, 1.48, -0.42], 0.05);
         vspike(t, [s * 0.44, 1.1, -0.54], [s * 0.5, 1.24, -0.56], [s * 0.58, 1.4, -0.6], 0.05);
@@ -435,7 +442,7 @@ export class Fenrir {
       // The same on the haunch, the horn pointing back.
       for (let k = 0; k < style.lames; k++)
         ts.ellipsoid([s * (0.38 + 0.03 * k), 1.02 - 0.14 * k, 0.52 + 0.02 * k], [0.06, 0.12, 0.3 - 0.04 * k], edged(0, 0.42), { rot: [0, 0, s * (0.3 + 0.12 * k)], ...glint });
-      grow([s * 0.36, 1.04, 0.7], [s * 0.43, 1.14, 0.88], [s * 0.5, 1.26, 1.1], 0.055);
+      if (!style.plain) grow([s * 0.36, 1.04, 0.7], [s * 0.43, 1.14, 0.88], [s * 0.5, 1.26, 1.1], 0.055);
     }
     // The saddle: a maroon seat with a pommel and a cantle edged in bone, a blanket under it and straps with stirrups.
     ts.ellipsoid([0, 1.14, SEAT_Z], [0.22, 0.05, 0.29], (p, n) => (Math.abs(n[1]) < 0.3 ? bone : leather(p, n)), glint);
@@ -477,7 +484,7 @@ export class Fenrir {
     const neckFur = mix(P.fur, P.furDark, 0.2);
     ns.tube([[0, 0, 0.02], [0, NECK_LEN * 0.5, 0], [0, NECK_LEN, -0.02]], [0.28, 0.23, 0.18], neckFur, { sides: 16, samples: 6 });
     // A ridge of spikes down the top of the neck, curved back.
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (style.plain ? 0 : 3); i++) {
       const y = 0.4 + 0.15 * i;
       const r = radiusAt(y) * 0.92;
       vspike(n, [0, y, r], [0, y - 0.04, r + 0.06], [0, y - 0.12, r + 0.1], 0.036);
@@ -525,8 +532,10 @@ export class Fenrir {
     // The nose: a black pad that sits on the end of the muzzle, flat and a little wider than it is tall.
       hv.ellipsoid([...MOUNT_MODEL.nose], [0.05, 0.034, 0.036], [26, 16, 18], { rot: [-0.25, 0, 0] });
     // A shield of dark plate on the forehead, edged in bone, with a short horn rising behind it.
-    hv.ellipsoid([0, 0.165, -0.11], [0.075, 0.04, 0.1], plateV, { rot: [0.3, 0, 0] });
-    vspike(hv, [0, 0.18, -0.03], [0, 0.26, 0.02], [0, 0.31, 0.13], 0.04);
+    if (!style.plain) {
+      hv.ellipsoid([0, 0.165, -0.11], [0.075, 0.04, 0.1], plateV, { rot: [0.3, 0, 0] });
+      vspike(hv, [0, 0.18, -0.03], [0, 0.26, 0.02], [0, 0.31, 0.13], 0.04);
+    }
     // A crest of spikes along the top of the head behind it.
     if (style.collar) for (const z of [0.08, 0.17]) vspike(hv, [0, 0.17, z], [0, 0.25, z + 0.05], [0, 0.3, z + 0.15], 0.036);
     for (const s of [-1, 1]) {
@@ -535,11 +544,13 @@ export class Fenrir {
       hv.ellipsoid([s * 0.124, 0.04, -0.35], [0.08, 0.042, 0.04], maw, { rot: [0, 0, s * 0.45] });
       hv.ellipsoid([s * 0.128, 0.04, -0.365], [0.058, 0.026, 0.03], P.eye, { glow: true, rot: [0, 0, s * 0.45] });
       // The horn: one great horn from a collar of plate, narrow, sweeping up and back over the head with its tip hooking down, dark at the root and bone at the tip.
-      hv.ellipsoid([s * 0.125, 0.155, -0.1], [0.1, 0.05, 0.1], plateV, { rot: [0, 0, s * 0.3] });
+      if (!style.plain) hv.ellipsoid([s * 0.125, 0.155, -0.1], [0.1, 0.05, 0.1], plateV, { rot: [0, 0, s * 0.3] });
       const chain = (pts: V3[], radii: number[]): void => {
         for (let i = 0; i < pts.length - 1; i++) hv.rod(pts[i], pts[i + 1], radii[i], radii[i + 1], horn, {});
       };
-      if (style.horn === 'crown') {
+      if (style.horn === 'none') {
+        // (a plain animal has no horns)
+      } else if (style.horn === 'crown') {
         // Shadow: a shorter horn swept straight back, and two more prongs that fan out of the collar like a crown.
         chain([[s * 0.12, 0.16, -0.1], [s * 0.17, 0.3, -0.04], [s * 0.21, 0.4, 0.12], [s * 0.24, 0.42, 0.32]], [0.085, 0.072, 0.054, 0.03]);
         vspike(hv, [s * 0.15, 0.2, -0.09], [s * 0.28, 0.3, -0.1], [s * 0.42, 0.42, -0.05], 0.05, horn);
@@ -558,8 +569,10 @@ export class Fenrir {
         chain([[s * 0.12, 0.16, -0.1], [s * 0.16, 0.31, -0.04], [s * 0.2, 0.42, 0.1], [s * 0.25, 0.45, 0.28], [s * 0.3, 0.4, 0.44]], [0.085, 0.075, 0.057, 0.04, 0.026]);
       }
       // A short spike on the brow and one under the cheek.
-      vspike(hv, [s * 0.17, 0.1, -0.24], [s * 0.2, 0.17, -0.2], [s * 0.24, 0.24, -0.12], 0.034);
-      vspike(hv, [s * 0.15, -0.12, -0.22], [s * 0.22, -0.15, -0.06], [s * 0.3, -0.17, 0.1], 0.036);
+      if (!style.plain) {
+        vspike(hv, [s * 0.17, 0.1, -0.24], [s * 0.2, 0.17, -0.2], [s * 0.24, 0.24, -0.12], 0.034);
+        vspike(hv, [s * 0.15, -0.12, -0.22], [s * 0.22, -0.15, -0.06], [s * 0.3, -0.17, 0.1], 0.036);
+      }
       // The ears: pointed, flat and wide, a dark hollow in the front of each.
       hv.slab([s * 0.13, 0.235, 0.085], [0.075, 0.14, 0.035], furH, { rot: [0.18, 0, -s * 0.22], taper: [0.08, 0.5] });
       hv.slab([s * 0.13, 0.225, 0.055], [0.045, 0.1, 0.012], P.dark, { rot: [0.18, 0, -s * 0.22], taper: [0.08, 0.5] });

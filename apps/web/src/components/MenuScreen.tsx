@@ -96,13 +96,17 @@ function Slot({ index, onHover, ghost, ghostCount, preview, selected, hot, forge
   const glowed = gearGlow && slot.container === menu.player && slot.index === gearGlow.slot ? gearGlow : null;
   const dim = !!menu.cursor && slot.kind === 'normal' && jewelKind(menu.cursor.id) !== null && !!menu.stackAt(index) && !menu.jewelFits(index);
   const stack = menu.stackAt(index);
+  // Choosing the piece for a Repair Kit: the gear that can be repaired glows, everything else with something in it is dimmed the same way.
+  const repairPick = useUi((s) => s.repairPick);
+  const repairOk = repairPick && slot.kind === 'normal' && menu.repairFits(index);
+  const repairDim = repairPick && slot.kind === 'normal' && !!stack && !repairOk;
   const forging = !!forge && !!stack;
   const kind = stack ? jewelKind(stack.id) : null;
   // What the grid would craft sits in the result slot as a preview: it is made with the button, not taken.
   const isPreview = menu instanceof CraftingMenu && slot.kind === 'result' && !!stack && !menu.hasMade;
   return (
     <div
-      className={`slot ${slot.kind}${selected ? ' selected' : ''}${dim ? ' jewel-dim' : ''}${forging ? (forge.core ? ' forge-core' : ' forge-pull') : ''}${isPreview ? ' preview' : ''}`}
+      className={`slot ${slot.kind}${selected ? ' selected' : ''}${dim ? ' jewel-dim' : ''}${repairOk ? ' repair-ok' : ''}${repairDim ? ' repair-dim' : ''}${forging ? (forge.core ? ' forge-core' : ' forge-pull') : ''}${isPreview ? ' preview' : ''}`}
       style={forging ? ({ '--dx': `${forge.dx}px`, '--dy': `${forge.dy}px`, '--ft': `${forge.time}s` } as CSSProperties) : undefined}
       data-jewel={forging && kind ? kind : undefined}
       data-slot={index}
@@ -333,6 +337,7 @@ export function MenuScreen() {
   const cls = useUi((s) => s.cls);
   const profileLook = useProfile((s) => s.look);
   const invTab = useUi((s) => s.invTab);
+  const repairPick = useUi((s) => s.repairPick);
   const [hover, setHover] = useState<number | null>(null);
   // The name of the item under the pointer in a villager's offer list.
   const [tradeTip, setTradeTip] = useState<TipLine[]>([]);
@@ -775,6 +780,11 @@ export function MenuScreen() {
         }
       }}
     >
+      {repairPick && (
+        <div className="repair-pick" data-testid="repair-pick">
+          Repair Kit: click the piece of gear to repair <span>right-click the kit or Esc to cancel</span>
+        </div>
+      )}
       <div className="menu-wrap" ref={wrapRef}>
         <div className={`panel ${menu instanceof CraftingMenu && tab === 'crafting' ? 'with-recipes' : ''} ${wowScreen ? 'wow' : ''} menu-${kind}`}>
           <div className="title">{title}</div>

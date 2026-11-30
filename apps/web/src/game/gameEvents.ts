@@ -223,6 +223,12 @@ export function makeEventHandler(parts: EventParts): (events: SessionEvent[]) =>
         case 'learned':
           audio.ability('learn');
           break;
+        case 'repaired':
+          audio.crafted();
+          break;
+        case 'repairPick':
+          useUi.setState({ repairPick: e.on });
+          break;
         case 'hurt':
           audio.hurt();
           parts.hurtFlash();

@@ -1,5 +1,8 @@
 import type { SessionScreen } from '@solrift/shared';
-import { HOTBAR_SLOTS, compass, type ItemStack } from '@solrift/shared';
+import { HOTBAR_SLOTS, POTIONS, compass, type ItemStack, type PotionEffect } from '@solrift/shared';
+
+/** The potion effects, each once, in the order they are shown. */
+const POTION_ORDER: readonly PotionEffect[] = [...new Set(POTIONS.map((p) => p.effect))];
 import { bumpUi, useUi } from '../ui/store';
 import type { ClientSession } from './clientSession';
 import type { Input } from './input';
@@ -73,6 +76,8 @@ export function makeUiSync(session: ClientSession, input: Input, overlay: HTMLEl
     const poison = Math.ceil(session.poison);
     const foodSick = Math.ceil(session.foodSick);
     if (s.poison !== poison || s.foodSick !== foodSick) useUi.setState({ poison, foodSick });
+    const potions = POTION_ORDER.map((effect) => ({ effect, left: Math.ceil(session.potions[effect] ?? 0) })).filter((p) => p.left > 0);
+    if (potions.length !== s.potions.length || potions.some((p, i) => p.effect !== s.potions[i].effect || p.left !== s.potions[i].left)) useUi.setState({ potions });
     if (s.hardcore !== session.hardcore || s.spectating !== session.spectating) {
       useUi.setState({ hardcore: session.hardcore, spectating: session.spectating });
     }
@@ -85,7 +90,8 @@ export function makeUiSync(session: ClientSession, input: Input, overlay: HTMLEl
       useUi.setState({ screen: shownScreen });
       // Menus and the death screen need the mouse back.
       if (shownScreen !== 'none' && document.pointerLockElement) document.exitPointerLock();
-      overlay.style.display = input.locked || shownScreen !== 'none' ? 'none' : 'flex';
+      // (The Shop window takes the inventory's place: the pause screen stays down while it is up.)
+      overlay.style.display = input.locked || shownScreen !== 'none' || useUi.getState().giftShopOpen ? 'none' : 'flex';
     }
   };
 }

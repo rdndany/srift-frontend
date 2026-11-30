@@ -65,6 +65,20 @@ const LOOKS: Record<MountId, FxLook> = {
     [70, 160, 255],
     [190, 235, 255],
   ),
+  // a plain wolf: the soft amber of a campfire
+  wolf: tinted(
+    [
+      [0.8, 0.5, 0.18],
+      [0.92, 0.66, 0.3],
+      [0.98, 0.82, 0.55],
+      [1, 0.94, 0.8],
+      [1, 0.9, 0.5],
+    ],
+    [0.4, 0.26, 0.1],
+    [0.9, 0.62, 0.26],
+    [220, 160, 80],
+    [255, 226, 170],
+  ),
   // gold
   fenrir_gold: tinted(
     [

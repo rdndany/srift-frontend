@@ -114,7 +114,7 @@ export function ShopPage() {
   const shownClass: ClassId = tab ?? heroClass ?? CLASS_IDS[0];
   const outfits = me?.outfits.filter((o) => o.cls === shownClass) ?? [];
   const shown = outfits.find((o) => o.id === pick) ?? outfits[0];
-  const stashFull = !!me && me.stashFree === 0;
+  const stashFull = !!me && me.bagFree === 0;
   const prices = info?.limits.outfitPrices ?? [];
 
   return (
@@ -283,7 +283,7 @@ export function ShopPage() {
             <Blocks ids={[B.GLOWSTONE, B.DIAMOND_ORE, B.GOLD_ORE]} />
           </Reveal>
           <p className="sp-lede">
-            Outfits are sets of armor that change how your hero looks and nothing else: your real armor still counts, it is only not seen. A set you buy is an item and goes to your Stash (it needs a free slot). In the world, take it out, then right-click it or put it in the outfit slot of your inventory to wear it. A hero wears only the sets of its class, but you can buy the sets of every class, and trade them.
+            Outfits are sets of armor that change how your hero looks and nothing else: your real armor still counts, it is only not seen. A set you buy is an item and goes straight into the inventory of the hero in the game (it needs a free slot, and the hero has to be in the game). Right-click it or put it in the outfit slot of your inventory to wear it. A hero wears only the sets of its class, but you can buy the sets of every class, and trade them.
           </p>
 
           {!live ? (
@@ -333,7 +333,7 @@ export function ShopPage() {
                             {o.name} <em className={`sp-tier ${o.tier}`}>{o.tier}</em>
                           </b>
                           <small>{o.blurb}</small>
-                          {o.have > 0 && <small className="sp-stash">{o.have === 1 ? 'One is in your Stash.' : `${o.have} are in your Stash.`}</small>}
+                          {o.have > 0 && <small className="sp-stash">{o.have === 1 ? 'One is in your inventory.' : `${o.have} are in your inventory.`}</small>}
                         </span>
                         <span className="sp-foot">
                           <Swatch o={o} />
@@ -352,7 +352,7 @@ export function ShopPage() {
                             {o.price?.toLocaleString() ?? ''}
                           </button>
                           {short > 0 && <small className="sp-short">You need {short.toLocaleString()} more.</small>}
-                          {short === 0 && stashFull && <small className="sp-short">Your Stash is full: make room first.</small>}
+                          {short === 0 && stashFull && <small className="sp-short">There is not enough space in your inventory.</small>}
                           </span>
                         </span>
                       </li>
@@ -382,7 +382,7 @@ export function ShopPage() {
             {[
               ['Earn', 'Win $SOLRIFT from achievements and dungeon clears. It is kept with your wallet, whichever hero you play.'],
               ['Spend', 'Pick a slot, a tab, a key or an outfit here. The price comes off your balance at once.'],
-              ['Use it', 'Slots and tabs open the moment you buy. A key or an outfit waits in your Stash in the world.'],
+              ['Use it', 'Slots and tabs open the moment you buy. An outfit or a kit goes straight into your inventory in the game.'],
             ].map(([t, text], i) => (
               <Reveal as="li" key={t} delay={i * 0.08}>
                 <span className="n">{i + 1}</span>

@@ -15,6 +15,8 @@ import { PlayerUI } from './PlayerUI';
 import { PickupFeed } from './PickupFeed';
 import { RecipeToast } from './RecipeToast';
 import { PlayerFrame } from './PlayerFrame';
+import { GiftShop } from './GiftShop';
+import { ShopWindow } from './ShopWindow';
 import { BossBanner, BossFrame } from './BossFrame';
 import { AirBubbles } from './Vitals';
 import { TokenSync } from './TokenPurse';
@@ -109,6 +111,8 @@ export function GameUI() {
       <HudScale />
       <TokenSync />
       <PlayerFrame />
+      <GiftShop />
+      <ShopWindow />
       <BossFrame />
       <BossBanner />
       <MenuScreen />

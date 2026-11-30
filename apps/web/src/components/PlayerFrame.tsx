@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { CLASSES, MOUNTS, mountSpeedText, type TipLine } from '@solrift/shared';
+import { CLASSES, MOUNTS, POTIONS, POTION_BLURB, POTION_LABEL, mountSpeedText, type PotionEffect, type TipLine } from '@solrift/shared';
 import { Tip } from './ItemView';
 import { lookOf } from '../game/character';
 import { paletteOfCode, paletteOfLook } from '../game/lookPalette';
@@ -140,6 +140,7 @@ const HUNGER_PAL: Record<string, [number, number, number]> = {
   B: [232, 220, 196],
 };
 
+
 function paintGlyph(canvas: HTMLCanvasElement | null, rows: readonly string[], pal: Record<string, [number, number, number]>, empty: [number, number, number]) {
   const ctx = canvas?.getContext('2d');
   if (!ctx) return;
@@ -200,6 +201,14 @@ function MountIcon() {
 
 function PoisonIcon() {
   return <Glyph rows={POISON_FACE} pal={POISON_PAL} empty={POISON_EMPTY} />;
+}
+
+/** The buff of a potion: the picture of its bottle. */
+function PotionIcon({ item }: { item: number }) {
+  const api = useUi((s) => s.api);
+  if (!api) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={api.icons.url(item)} alt="" draggable={false} />;
 }
 
 function HungerIcon() {
@@ -279,6 +288,10 @@ function StatMark({ kind }: { kind: 'health' | 'food' | 'water' }) {
  * The character's frame in the top left: a round portrait with the level on its lower left, the name beside it
  * with the $SOLRIFT balance on that same line, then health and food, and status effects in a row beneath.
  */
+/** Seconds as a countdown: 45s, then 4:05 once it is a minute or more. */
+const clock = (s: number): string =>
+  s < 60 ? `${s}s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
 export function PlayerFrame() {
   const mode = useUi((s) => s.mode);
   const health = useUi((s) => s.health);
@@ -287,6 +300,7 @@ export function PlayerFrame() {
   const hasThirst = useUi((s) => s.hasThirst);
   const poison = useUi((s) => s.poison);
   const foodSick = useUi((s) => s.foodSick);
+  const potions = useUi((s) => s.potions);
   const riding = useUi((s) => s.mount.mount);
   const level = useUi((s) => s.level);
   const hardcore = useUi((s) => s.hardcore);
@@ -294,7 +308,7 @@ export function PlayerFrame() {
   const spectating = useUi((s) => s.spectating);
   const name = useProfile((s) => s.name);
   const cursor = useCursorFree();
-  const [hover, setHover] = useState<'mount' | 'poison' | 'hunger' | null>(null);
+  const [hover, setHover] = useState<'mount' | 'poison' | 'hunger' | PotionEffect | null>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLDivElement>(null);
   const mouse = useRef({ x: 0, y: 0 });
@@ -311,6 +325,13 @@ export function PlayerFrame() {
           { text: ridden.blurb, color: 'dim' },
           { text: 'Press H to get off', color: 'dim' },
         ]
+      : cursor && hover && hover in POTION_LABEL && potions.some((p) => p.effect === hover)
+        ? [
+            { text: POTION_LABEL[hover as PotionEffect], color: 'good' },
+            { text: 'Potion effect', color: 'dim' },
+            { text: POTION_BLURB[hover as PotionEffect], color: 'dim' },
+            { text: `${clock(potions.find((p) => p.effect === hover)?.left ?? 0)} left`, color: 'stat' },
+          ]
       : cursor && hover === 'hunger' && foodSick > 0
         ? [
             { text: 'Hunger sickness', color: 'warn' },
@@ -361,7 +382,7 @@ export function PlayerFrame() {
     const y = Math.round(r.bottom + 4);
     setBox((b) => (b && b.x === x && b.y === y ? b : { x, y }));
   });
-  const enter = (kind: 'mount' | 'poison' | 'hunger') => (e: MouseEvent) => {
+  const enter = (kind: 'mount' | 'poison' | 'hunger' | PotionEffect) => (e: MouseEvent) => {
     mouse.current = { x: e.clientX, y: e.clientY };
     setHover(kind);
   };
@@ -401,7 +422,7 @@ export function PlayerFrame() {
           )}
         </div>
         {box &&
-          (ridden || (survival && (foodSick > 0 || poison > 0))) &&
+          (ridden || potions.length > 0 || (survival && (foodSick > 0 || poison > 0))) &&
           createPortal(
             <div className={`pf-buffs${cursor ? ' live' : ''}`} style={{ left: box.x, top: box.y }}>
               {ridden && (
@@ -409,6 +430,12 @@ export function PlayerFrame() {
                   <MountIcon />
                 </div>
               )}
+              {potions.map((p) => (
+                <div key={p.effect} className="pf-buff" onMouseEnter={enter(p.effect)} onMouseLeave={() => setHover(null)}>
+                  <PotionIcon item={POTIONS.find((x) => x.effect === p.effect)!.item} />
+                  <b>{clock(p.left)}</b>
+                </div>
+              ))}
               {survival && foodSick > 0 && (
                 <div className="pf-buff" onMouseEnter={enter('hunger')} onMouseLeave={() => setHover(null)}>
                   <HungerIcon />

@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { CLASSES, MOBS, MOB_ROLE_LABEL, MOB_TIER_INFO, NPCS, RANK_OFFICER, mobRole, shownTier, type StatusKind } from '@solrift/shared';
+import { CLASSES, MOBS, MOB_ROLE_LABEL, MOB_TIER_INFO, NPCS, RANK_OFFICER, POTION_LABEL, mobRole, shownTier, type StatusKind } from '@solrift/shared';
 import { useUi } from '../ui/store';
 import { HeadShot } from './PlayerFrame';
 import './player.css';
@@ -61,6 +61,7 @@ const FX_LABEL: Record<StatusKind, string> = {
   guard: 'Guard',
   shield: 'Shield',
   evade: 'Evade',
+  ...POTION_LABEL,
 };
 
 /** The player the crosshair rests on, next to your own frame: their face, name, health and status effects. A click (or U) still opens their menu. */

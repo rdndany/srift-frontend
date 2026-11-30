@@ -1,3 +1,32 @@
+/* A Repair Kit is waiting for its piece of gear: a line across the top says so. */
+.repair-pick {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 170, 110, 0.7);
+  border-radius: 6px;
+  background: rgba(40, 24, 14, 0.9);
+  color: #ffd9b8;
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 0 18px rgba(255, 140, 70, 0.3);
+  animation: repair-pick-pulse 1.6s ease-in-out infinite;
+}
+.repair-pick span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #b89a80;
+}
+@keyframes repair-pick-pulse {
+  50% {
+    box-shadow: 0 0 26px rgba(255, 140, 70, 0.55);
+  }
+}
 .slot {
   position: relative;
   box-sizing: content-box;

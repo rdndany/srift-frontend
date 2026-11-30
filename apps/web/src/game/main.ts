@@ -66,6 +66,8 @@ import {
   wingNumberOf,
   glowCode,
   glowColor,
+  POTIONS,
+  type PotionEffect,
 } from '@solrift/shared';
 import { bumpUi, showZone, useUi, type CodexView } from '../ui/store';
 import { BeyondClient } from './beyondClient';
@@ -121,6 +123,7 @@ import { useAuth } from '../auth/store';
 import { useToken } from '../token/store';
 import { AbilityFx } from './abilityFx';
 import { EmberFx } from './emberFx';
+import { PotionFx, type AuraSubject } from './potionFx';
 import { MOUNT_LOOK } from './mountFx';
 import { DamageNumbers } from './damageNumbers';
 import { WindBlur } from './windBlur';
@@ -562,6 +565,8 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   const shadowFocus = new THREE.Vector3();
   /** 0 in the open, 1 deep underground: fades the sky-coloured fog to black so caves have a dark horizon. */
   let caveDark = 0;
+  // How much of a Night Vision potion the eyes have taken in (0..1: it fades in and out).
+  let nightAmt = 0;
   /** The kind of cave the player was last in (see the banner below) and the time to the next look. */
   let lastCaveKind = 'plain';
   let caveBannerWait = 0;
@@ -673,6 +678,23 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   scene.add(riftFx.group);
   const levelSeen = new Set<number>();
   // The Emberstone: the runes and the column of light while it is cast, the flash when it takes hold and the one at the bed.
+  const potionFx = new PotionFx();
+  scene.add(potionFx.group);
+  potionFx.viewer = camera.position;
+  const potionEffects = new Set<string>(POTIONS.map((p) => p.effect));
+  const potionSubjects = (view: { x: number; y: number; z: number }): AuraSubject[] => {
+    const out: AuraSubject[] = [];
+    const mine = (Object.keys(session.potions) as PotionEffect[]).filter((e) => e !== 'healing' && (session.potions[e] ?? 0) > 0);
+    if (mine.length > 0 && session.screen !== 'dead' && !session.spectating) out.push({ id: 0, x: view.x, y: view.y, z: view.z, effects: mine });
+    if (remote) {
+      for (const p of remote.others.values()) {
+        if (!p.se || p.dead) continue;
+        const effects = p.se.filter((s) => potionEffects.has(s.k)).map((s) => s.k as PotionEffect);
+        if (effects.length > 0) out.push({ id: p.id, x: p.x, y: p.y, z: p.z, effects });
+      }
+    }
+    return out;
+  };
   const emberFx = new EmberFx();
   scene.add(emberFx.group);
   emberFx.onSound = (sound, x, y, z, progress) => {
@@ -1083,6 +1105,8 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   useUi.setState({
     adventure: KIND === 'adventure',
     achBoard: KIND === 'isle' ? 'isle' : 'realm',
+    online: !!remote,
+    giftShopOpen: false,
     map: mapData,
     mapUp: false,
     questLogOpen: false,
@@ -1640,6 +1664,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     camera.rotation.set(pose.pitch, pose.yaw, 0);
     // The lens decides from where the camera is, before the shake, so the fog and the field of view share one answer.
     const eyesUnder = viewInWater();
+    nightAmt += (((session.potions.night ?? 0) > 0 ? 1 : 0) - nightAmt) * Math.min(1, dt * 2);
     const waterHere = waterColumn(world, camera.position.x, camera.position.y, camera.position.z);
     const column = session.generator.columnAt(Math.floor(camera.position.x), Math.floor(camera.position.z));
     const waterKind =
@@ -1652,7 +1677,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
       color: waterColor(column.t, waterKind),
       murky: seaMurky,
       viewDistance: world.renderDistance * 16,
-      clear: session.waterSight > 0,
+      clear: session.waterSight > 0 || (session.potions.night ?? 0) > 0 || (session.potions.water ?? 0) > 0,
       sprint: eyesUnder && (keys.sprinting || input.mod('ctrl')) && Math.hypot(body.vx, body.vz) > 1.2,
       dt,
     });
@@ -1779,16 +1804,19 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
       const sy = world.surfaceY(Math.floor(camera.position.x), Math.floor(camera.position.z));
       const under = sy >= 0 && camera.position.y < sy - 2 ? 1 : 0;
       caveDark += (under - caveDark) * Math.min(1, dt * 1.5);
-      caveFog.copy(sky.color).multiplyScalar(1 - 0.94 * caveDark);
+      // (Night Vision keeps the dark of a cave from closing in on the distance, but the fog stays as dark as it was: a bright haze would flatten it.)
+      const fogDark = caveDark;
+      const fogReach = caveDark * (1 - 0.8 * nightAmt);
+      caveFog.copy(sky.color).multiplyScalar(1 - 0.94 * fogDark);
       // The haze of the place tints the distance (a desert's dust, a swamp's green, a blizzard's white).
       if (beyond && beyond.feel.fogColor && beyond.feel.fogMix > 0.01) {
         const fc = beyond.feel.fogColor;
         beyondTint.setRGB(fc[0] / 255, fc[1] / 255, fc[2] / 255, THREE.SRGBColorSpace).multiplyScalar(0.2 + 0.8 * sky.brightness);
         caveFog.lerp(beyondTint, beyond.feel.fogMix * (1 - caveDark));
       }
-      sky.setView(caveFog, caveDark, false);
-      drawnFar = fogFar * 0.98 * fogScale * (1 - 0.35 * caveDark);
-      const fogNear = fogFar * 0.55 * fogScale * (1 - 0.45 * caveDark);
+      sky.setView(caveFog, fogDark, false);
+      drawnFar = fogFar * 0.98 * fogScale * (1 - 0.35 * fogReach);
+      const fogNear = fogFar * 0.55 * fogScale * (1 - 0.45 * fogReach);
       world.setFog(caveFog, fogNear, drawnFar, sky.domeZenith);
       distanceFog.color.copy(caveFog);
       distanceFog.near = fogNear;
@@ -1815,6 +1843,8 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     audio.setUnderwater(underEars, dt, Math.min(1, Math.hypot(body.vx, body.vy, body.vz) / 3.5), underEars ? Math.max(0, seaSurface - camera.position.y) : 0);
     world.setDay(sky.brightness);
     world.setTime(performance.now() / 1000);
+    // A Night Vision potion lets the dark of the night and of the caves be seen into: a soft cool light round the drinker (see the terrain shader).
+    world.materials.setNightVision(nightAmt > 0.01 ? nightAmt : 0);
     world.materials.setLighting(light);
     // Shadows only matter while the sun (or moon) shines on the open; underground and underwater they would be wasted work.
     if (shadows) {
@@ -2018,6 +2048,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     }
     for (const id of levelSeen) if (!session.fx.some((f) => f.id === id)) levelSeen.delete(id);
     levelFx.update(dt);
+    potionFx.update(dt, potionSubjects(view), performance.now() / 1000);
     riftFx.update(dt, session.riftView());
     emberFx.update(dt, performance.now() / 1000);
     mountFx.update(dt, performance.now() / 1000);
@@ -2364,7 +2395,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   let unlockedAt = -1e9;
   const windowOpen = (): boolean => {
     const s = useUi.getState();
-    return chat.isOpen || session.screen !== 'none' || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || s.land.confirm || s.land.manage;
+    return chat.isOpen || session.screen !== 'none' || s.giftShopOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || s.land.confirm || s.land.manage;
   };
   window.addEventListener(
     'blur',
@@ -2503,6 +2534,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     levelFx.dispose();
     riftFx.dispose();
     abilityFx.destroy();
+    potionFx.destroy();
     emberFx.destroy();
     mountFx.destroy();
     rushLines.dispose();
@@ -2530,7 +2562,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     atlas.dispose();
     postfx.dispose();
     renderer.dispose();
-    useUi.setState({ api: null, screen: 'none', adventure: false, achBoard: 'realm', codex: null, codexOpen: false, beyondNotes: [], questLogOpen: false, partyOpen: false, socialOpen: false, social: null, inspect: null, target: null, mobTarget: null, playerMenu: null, voiceLive: false, voiceOn: false, voiceMuted: [], signEdit: null, trade: null, tradeAsk: null, duelAsk: null, duelCount: null, dueling: false, invTab: 'inventory', mount: { mount: 0, pick: 0, cd: [0, 0] }, cls: null, party: [], partyInvite: null, dialogNpc: null, shopOpen: false, auction: null, stash: null, zone: null, questNotes: [], map: null, mapUp: false, poison: 0, foodSick: 0 });
+    useUi.setState({ api: null, screen: 'none', adventure: false, achBoard: 'realm', online: false, giftShopOpen: false, codex: null, codexOpen: false, beyondNotes: [], questLogOpen: false, partyOpen: false, socialOpen: false, social: null, inspect: null, target: null, mobTarget: null, playerMenu: null, voiceLive: false, voiceOn: false, voiceMuted: [], signEdit: null, trade: null, tradeAsk: null, duelAsk: null, duelCount: null, dueling: false, invTab: 'inventory', mount: { mount: 0, pick: 0, cd: [0, 0] }, cls: null, party: [], partyInvite: null, dialogNpc: null, shopOpen: false, auction: null, stash: null, zone: null, questNotes: [], map: null, mapUp: false, poison: 0, foodSick: 0, potions: [] });
     mapData.dispose();
     mapSheet.dispose();
     useUi.getState().quests.loadJSON(null);

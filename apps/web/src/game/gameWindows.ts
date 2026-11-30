@@ -71,10 +71,27 @@ export function makeWindows(parts: WindowParts) {
       if (document.pointerLockElement) document.exitPointerLock();
     } else if (session.screen === 'none') input.lock();
   }
-  /** Is a window up that needs the mouse (the quest log, party, social, trade, a player's menu, a look at a player)? */
+  /** The Shop window (the gift on the left edge, online only): what $SOLRIFT buys, over the game with the mouse back. It makes way for nothing and takes the inventory screen's place. */
+  function toggleGiftShop(open?: boolean): void {
+    const s = useUi.getState();
+    if (!online) return;
+    const next = open ?? !s.giftShopOpen;
+    if (next === s.giftShopOpen) return;
+    if (next) {
+      useUi.setState({ giftShopOpen: true, socialOpen: false, partyOpen: false, questLogOpen: false, codexOpen: false, inspect: null });
+      if (session.screen !== 'none') sendCommand({ t: 'closeMenu' });
+      // The pause screen (Esc: the account, the settings, "Back to the game") makes way too: the Shop opens alone, and closing it goes back to the game.
+      overlay.style.display = 'none';
+      if (document.pointerLockElement) document.exitPointerLock();
+    } else {
+      useUi.setState({ giftShopOpen: false });
+      relockIfFree();
+    }
+  }
+  /** Is a window up that needs the mouse (the quest log, party, social, the Shop, trade, a player's menu, a look at a player)? */
   function mouseWindowOpen(): boolean {
     const s = useUi.getState();
-    return s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || s.land.confirm || s.land.manage;
+    return s.giftShopOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || s.land.confirm || s.land.manage;
   }
   /** Back to the game after a window closed, when nothing else needs the mouse. */
   function relockIfFree(): void {
@@ -156,6 +173,14 @@ export function makeWindows(parts: WindowParts) {
       }
       return true;
     }
+    // The Shop closes with E or Escape.
+    if (useUi.getState().giftShopOpen) {
+      if (e.code === 'KeyE' || e.code === 'Escape') {
+        e.preventDefault();
+        toggleGiftShop(false);
+      }
+      return true;
+    }
     // The Codex closes with B, E or Escape.
     if (useUi.getState().codexOpen) {
       if (e.code === 'KeyB' || e.code === 'KeyE' || e.code === 'Escape') {
@@ -194,5 +219,5 @@ export function makeWindows(parts: WindowParts) {
     return false;
   }
 
-  return { toggleCodex, toggleQuestLog, togglePartyWindow, toggleSocialWindow, mouseWindowOpen, relockIfFree, showTrade, openPlayerMenu, closePlayerMenu, openSignEdit, closeSignEdit, handleKey };
+  return { toggleCodex, toggleQuestLog, togglePartyWindow, toggleSocialWindow, toggleGiftShop, mouseWindowOpen, relockIfFree, showTrade, openPlayerMenu, closePlayerMenu, openSignEdit, closeSignEdit, handleKey };
 }

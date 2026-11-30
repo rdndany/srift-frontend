@@ -1,5 +1,5 @@
 import type { BobberDraw, RiftView, BossView, DungeonView, Body, ClassView, Container, Fx, GearRoll, ItemStack, Menu, MobKind, SessionScreen, WeatherKind } from '@solrift/shared';
-import type { MountView, SaveMode } from '@solrift/shared';
+import type { MountView, PotionEffect, SaveMode } from '@solrift/shared';
 
 /** A mob as the renderer needs it. The shared `Mob` fits, and so does an interpolated network copy. */
 export interface MobLike {
@@ -158,6 +158,8 @@ export interface ClientSession {
   readonly poison: number;
   /** Seconds of the Hunger sickness status effect left (0 when it is clear). */
   readonly foodSick: number;
+  /** Seconds left of each potion at work (an effect that is not working is not there). */
+  readonly potions: Partial<Record<PotionEffect, number>>;
   /** The bed being slept in (dir = the way it points, see BED_DIRS), or null when awake. */
   readonly sleeping: { readonly dir: number } | null;
   readonly sneaking: boolean;
