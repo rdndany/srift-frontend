@@ -3,17 +3,27 @@
 A browser voxel sandbox adventure that grows through MMO-style expansions (new bosses, instances and dungeons), with Solana-powered payments and ownership (planned, devnet first).
 See [`docs/PLAN.md`](docs/PLAN.md) for the full roadmap and [`PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) for a complete, agent-oriented description of what is built and how it fits together.
 
+## Repositories
+
+SolRift lives in two repositories:
+
+- **srift-frontend** (this one): the Next.js page, `apps/web`, plus the shared rules it runs, `packages/shared` (the page runs the same rules for single player).
+- **srift-backend**: the game server, `apps/server`, plus its own copy of `packages/shared`.
+
+`packages/shared` is the same code in both: a change to it is made in both repositories.
+
 ## Quick start
 
 ```bash
 npm install
-npm run dev          # game server (:8787) + Next.js client (http://localhost:3000)
-npm test             # unit + integration tests (vitest)
+npm run dev          # the Next.js client (http://localhost:3000); works alone in single player
+npm test             # unit tests (vitest)
 npm run typecheck
 npm run build        # production build of the Next.js app
-npm run loadtest      # 100 simulated players against a local server (--clients N --seconds S)
-npm run test:e2e     # headless browser smoke + visual scenarios (needs: npx playwright install chromium)
+npm run test:e2e     # headless browser smoke + visual scenarios (needs: npx playwright install chromium; online scenarios also need the srift-backend server running on :8787)
 ```
+
+To play online locally, run `npm run dev` in a checkout of srift-backend as well (the game server on :8787).
 
 The client works without the server (single-player; edits persist in IndexedDB). When the server is up, the HUD shows the connection and ping.
 Set `NEXT_PUBLIC_SERVER_URL` (e.g. `wss://play.example.com`) to point the client at another server.
