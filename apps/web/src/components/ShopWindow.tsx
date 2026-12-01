@@ -14,6 +14,7 @@ import {
   I,
   MOUNTS,
   POTIONS,
+  SATCHEL_SLOTS,
   describePotion,
   mountItemId,
   mountSpeedText,
@@ -25,6 +26,7 @@ import { useToken } from "../token/store";
 import { useUi } from "../ui/store";
 import { GiftIcon } from "./GiftShop";
 import { TokenIcon } from "./TokenPurse";
+import { PouchIcon } from "./SatchelPanel";
 import "./shopWindow.css";
 
 type Cat = "services" | "dungeon" | "supplies" | "potions" | "mounts" | "outfits";
@@ -115,7 +117,7 @@ const KEY_COLORS = { O: "#2a1a05", Y: "#ffd45e", y: "#c28a22", o: "#5a3a0a" };
 /** What a thing for sale looks like: a picture from the game's own items, or one drawn here. */
 interface Look {
   item?: number;
-  sprite?: "hero" | "key";
+  sprite?: "hero" | "key" | "pouch";
 }
 
 function Picture({ look, size }: { look: Look; size: number }) {
@@ -124,6 +126,7 @@ function Picture({ look, size }: { look: Look; size: number }) {
     return <Pixels rows={HERO_ROWS} colors={HERO_COLORS} size={size * 0.8} />;
   if (look.sprite === "key")
     return <Pixels rows={KEY_ROWS} colors={KEY_COLORS} size={size * 0.62} />;
+  if (look.sprite === "pouch") return <PouchIcon size={size * 0.8} />;
   if (look.item !== undefined && api) {
     // eslint-disable-next-line @next/next/no-img-element
     return (
@@ -173,6 +176,7 @@ const ACCENT = {
   kit: "#ff7a5c",
   potion: "#4cc2ff",
   mount: "#b46cff",
+  satchel: "#e0a040",
 };
 const TIER_TONE: Record<string, string> = {
   common: "#aeb6c2",
@@ -320,6 +324,36 @@ export function ShopWindow() {
               ? "There is not enough space in your inventory."
               : null,
           soldOut: "Not for sale",
+          buy: () => void buy(g.sku),
+        });
+        continue;
+      }
+      if (g.sku.startsWith("satchel:")) {
+        // A consumable of three sizes: one is opened when none is in use, and each note banked uses one of its slots up.
+        const slots = SATCHEL_SLOTS[Number(g.sku.slice(8)) - 1] ?? 0;
+        list.push({
+          key: g.sku,
+          cat: "supplies",
+          name: g.name,
+          blurb: g.blurb,
+          price: g.price,
+          look: { sprite: "pouch" },
+          accent: ACCENT.satchel,
+          tag: `${slots} slots`,
+          tagTone: "#ffd24a",
+          facts: [
+            { label: "In stock", value: g.owned > 0 ? String(g.owned) : "None" },
+            { label: "Slots", value: `${slots} Token Notes in all` },
+            {
+              label: "Used up",
+              value: "Each note you bank uses one slot; none left, it is gone",
+            },
+            { label: "Belongs to", value: "Your wallet, for every hero" },
+          ],
+          owned: g.owned,
+          max: g.max,
+          blocked: null,
+          soldOut: "You hold the most",
           buy: () => void buy(g.sku),
         });
         continue;

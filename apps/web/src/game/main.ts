@@ -87,6 +87,7 @@ import { MapSheet } from './heldMap';
 import { Input } from './input';
 import { exitPageFullscreen, fullscreenNow, requestPageFullscreen, shouldEnterFullscreen, shouldRestoreWindow } from './keyGuard';
 import { ItemEntities } from './itemEntities';
+import { GroundNotes } from './groundNotes';
 import { BookRenderer } from './bookRenderer';
 import { MobRenderer, disposeMobAssets } from './mobRenderer';
 import { disposeWingKits } from './wingRig';
@@ -442,6 +443,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
           else chat.add(`<${from}> ${text}`);
         },
         onSocial: (view) => useUi.setState({ social: view }),
+        onSatchel: (view) => useUi.setState({ satchel: view, satchelAt: performance.now() }),
         onInspect: (name, view) => useUi.setState({ inspect: { name, view } }),
         onTrade: (view) => showTrade(view),
         onTradeAsk: (from) => useUi.setState({ tradeAsk: from }),
@@ -632,6 +634,8 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   gameAudio = audio;
 
   const drops = new ItemEntities(icons, (id) => hand.dropModel(id));  scene.add(drops.group);
+  const groundNotes = new GroundNotes();
+  scene.add(groundNotes.group);
   const campfireFood = new CampfireFood((id) => hand.dropModel(id), (x, y, z) => world.getBlock(x, y, z));
   scene.add(campfireFood.group);
   const signBoards = new SignBoards((x, y, z) => world.getBlock(x, y, z));
@@ -1107,6 +1111,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     achBoard: KIND === 'isle' ? 'isle' : 'realm',
     online: !!remote,
     giftShopOpen: false,
+    satchelOpen: false,
     map: mapData,
     mapUp: false,
     questLogOpen: false,
@@ -2023,6 +2028,10 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     entityLight.setHeld(heldSpots);
     chat.tick();
     drops.sync(session.drops.drops, camera.position, session.classView()?.id ?? myClass);
+    {
+      const ui = useUi.getState();
+      groundNotes.sync(ui.satchel, ui.satchelAt, performance.now(), performance.now() / 1000);
+    }
     const foods = local ? local.blockEntities.foods() : (remote?.campfires ?? []);
     campfireFood.sync(foods.filter((c) => Math.abs(c.x + 0.5 - camera.position.x) <= 64 && Math.abs(c.z + 0.5 - camera.position.z) <= 64));
     signBoards.sync(local ? local.blockEntities.signsNear(camera.position.x, camera.position.z, 48) : (remote?.signs ?? []), camera.position, 48);
@@ -2395,7 +2404,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   let unlockedAt = -1e9;
   const windowOpen = (): boolean => {
     const s = useUi.getState();
-    return chat.isOpen || session.screen !== 'none' || s.giftShopOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || s.land.confirm || s.land.manage;
+    return chat.isOpen || session.screen !== 'none' || s.giftShopOpen || s.satchelOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || s.land.confirm || s.land.manage;
   };
   window.addEventListener(
     'blur',
@@ -2526,6 +2535,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     shadows?.dispose();
     hand.dispose();
     drops.dispose();
+    groundNotes.dispose();
     campfireFood.dispose();
     signBoards.dispose();
     xpOrbs.dispose();
@@ -2562,7 +2572,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     atlas.dispose();
     postfx.dispose();
     renderer.dispose();
-    useUi.setState({ api: null, screen: 'none', adventure: false, achBoard: 'realm', online: false, giftShopOpen: false, codex: null, codexOpen: false, beyondNotes: [], questLogOpen: false, partyOpen: false, socialOpen: false, social: null, inspect: null, target: null, mobTarget: null, playerMenu: null, voiceLive: false, voiceOn: false, voiceMuted: [], signEdit: null, trade: null, tradeAsk: null, duelAsk: null, duelCount: null, dueling: false, invTab: 'inventory', mount: { mount: 0, pick: 0, cd: [0, 0] }, cls: null, party: [], partyInvite: null, dialogNpc: null, shopOpen: false, auction: null, stash: null, zone: null, questNotes: [], map: null, mapUp: false, poison: 0, foodSick: 0, potions: [] });
+    useUi.setState({ api: null, screen: 'none', adventure: false, achBoard: 'realm', online: false, giftShopOpen: false, satchelOpen: false, codex: null, codexOpen: false, beyondNotes: [], questLogOpen: false, partyOpen: false, socialOpen: false, social: null, inspect: null, target: null, mobTarget: null, playerMenu: null, voiceLive: false, voiceOn: false, voiceMuted: [], signEdit: null, trade: null, tradeAsk: null, duelAsk: null, duelCount: null, dueling: false, invTab: 'inventory', mount: { mount: 0, pick: 0, cd: [0, 0] }, cls: null, party: [], partyInvite: null, dialogNpc: null, shopOpen: false, auction: null, stash: null, satchel: null, satchelAt: 0, zone: null, questNotes: [], map: null, mapUp: false, poison: 0, foodSick: 0, potions: [] });
     mapData.dispose();
     mapSheet.dispose();
     useUi.getState().quests.loadJSON(null);

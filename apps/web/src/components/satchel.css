@@ -1,0 +1,341 @@
+/* The pouch on the left edge, under the gift, while the mouse is free: it opens the Satchel window (see SatchelPanel.tsx). */
+#satchel-btn {
+  position: fixed;
+  left: 14px;
+  top: calc(24% + 106px);
+  width: 74px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  font-family: 'Monocraft', 'Courier New', monospace;
+}
+#satchel-btn .sb-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 3px solid #e6c36a;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 28%, #5a3a1c, #170f08 74%);
+  box-shadow:
+    0 0 0 2px #140e08,
+    0 6px 14px rgba(0, 0, 0, 0.55),
+    0 0 14px rgba(255, 190, 80, 0.35);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+#satchel-btn:hover .sb-icon,
+#satchel-btn:focus-visible .sb-icon {
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 2px #140e08,
+    0 6px 14px rgba(0, 0, 0, 0.55),
+    0 0 20px rgba(255, 210, 100, 0.7);
+}
+#satchel-btn:active .sb-icon {
+  transform: scale(0.96);
+}
+#satchel-btn .sb-icon svg {
+  display: block;
+  image-rendering: pixelated;
+}
+#satchel-btn .sb-label {
+  padding: 1px 7px;
+  border: 2px solid #140e08;
+  border-radius: 3px;
+  background: linear-gradient(#4a3418, #2a1c0c);
+  color: #f3e7c4;
+  font-size: 12px;
+  line-height: 1.3;
+  text-shadow: 1px 1px 0 #000;
+  box-shadow: 0 0 0 1px #e6c36a;
+}
+#satchel-btn .sb-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border: 2px solid #fff3d6;
+  border-radius: 10px;
+  background: #b97a1c;
+  color: #fff;
+  font-style: normal;
+  font-size: 12px;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #140e08;
+}
+
+/* The Satchel window: the Shop's frame, a shelf of cards (one to a slot) and a footer that banks them. */
+#satchel-window {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  box-sizing: border-box;
+  padding-bottom: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(8, 6, 2, 0.4), rgba(0, 0, 0, 0.78));
+}
+#satchel-window .sw-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(780px, 96vw);
+  max-height: calc(100vh - 150px);
+}
+#satchel-window .sw-frame > .title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#satchel-window .sw-frame > .title svg {
+  image-rendering: pixelated;
+}
+
+.sw-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 24px 8px;
+  font-size: 11px;
+  text-shadow: 1px 1px 0 #000;
+}
+.sw-where {
+  color: #c8a070;
+}
+.sw-where.near {
+  color: #8dff9a;
+}
+.sw-count {
+  color: var(--w-dim, #a48f6a);
+  letter-spacing: 1px;
+}
+
+.sw-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+  margin: 0 18px;
+  padding: 10px;
+  background: linear-gradient(#120d08, #0b0805);
+  border: 2px solid;
+  border-color: #000 #5a4420 #5a4420 #000;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.5);
+}
+.sw-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  min-height: 88px;
+  box-sizing: border-box;
+  justify-content: center;
+  text-align: center;
+  background: linear-gradient(#2a2012, #170f08);
+  border: 2px solid var(--w-edge, #0b0806);
+  box-shadow: inset 2px 2px 0 0 var(--w-bronze-hi, #d0a24c), inset -2px -2px 0 0 var(--w-bronze-lo, #4f360f);
+}
+.sw-card svg {
+  image-rendering: pixelated;
+}
+.sw-card .sw-amount {
+  font-weight: 400;
+  font-size: 15px;
+  color: #ffe9a4;
+  text-shadow: 1px 1px 0 #000;
+}
+.sw-card .sw-state {
+  font-size: 10px;
+  color: var(--w-dim, #a48f6a);
+  text-shadow: 1px 1px 0 #000;
+}
+.sw-card.locked {
+  opacity: 0.7;
+  box-shadow: inset 2px 2px 0 0 #5a5a5a, inset -2px -2px 0 0 #2a2a2a;
+}
+.sw-card.empty {
+  background: rgba(0, 0, 0, 0.3);
+  border-style: dashed;
+  border-color: #3a2e1c;
+  box-shadow: none;
+  color: #5a4a30;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+/* a slot that held a note which was banked: gone for good */
+.sw-card.spent {
+  background: rgba(0, 0, 0, 0.5);
+  border-style: solid;
+  border-color: #2a2218;
+  box-shadow: none;
+  color: #4a3c28;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.55;
+  justify-content: center;
+}
+
+.sw-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 24px 14px;
+}
+.sw-foot .sw-hint {
+  flex: 1;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--w-dim, #a48f6a);
+  text-shadow: 1px 1px 0 #000;
+}
+.sw-foot .bank-cast {
+  flex: 1;
+  margin: 0;
+}
+
+.sw-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 40px 30px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--w-dim, #a48f6a);
+  text-shadow: 1px 1px 0 #000;
+}
+.sw-none p {
+  margin: 0;
+  max-width: 440px;
+}
+.sw-none svg {
+  image-rendering: pixelated;
+}
+
+/* the banking cast: filled by scaling (the compositor does it, the script only sets a number per frame), with a slow sheen moving across what is filled */
+.bank-cast {
+  position: relative;
+  height: 28px;
+  background: linear-gradient(#0c0a07, #1a140c);
+  border: 2px solid #4a3a20;
+  box-shadow: inset 0 0 0 1px #000, inset 0 3px 6px rgba(0, 0, 0, 0.7), 0 0 0 1px #000;
+  overflow: hidden;
+  contain: layout paint;
+}
+.bank-cast-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0) 0, rgba(255, 244, 190, 0.5) 50%, rgba(255, 255, 255, 0) 100%) 0 0 / 60px 100% repeat-x,
+    linear-gradient(#ffd868 0, #e0a53a 45%, #a56a14 55%, #7a4a0a 100%);
+  animation: bank-sheen 1.1s linear infinite;
+  will-change: transform;
+}
+/* the bright end of the fill, where it is still going */
+.bank-cast-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 3px;
+  background: #fff6c8;
+  box-shadow: 0 0 8px 2px rgba(255, 224, 120, 0.9);
+}
+@keyframes bank-sheen {
+  to {
+    background-position: 60px 0, 0 0;
+  }
+}
+.bank-cast-icon {
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  z-index: 1;
+  filter: drop-shadow(1px 1px 0 #000);
+}
+.bank-cast-icon svg {
+  image-rendering: pixelated;
+}
+.bank-cast span {
+  position: relative;
+  z-index: 1;
+  display: block;
+  line-height: 24px;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 rgba(0, 0, 0, 0.6);
+}
+.bank-cast.compact {
+  height: 24px;
+}
+.bank-cast.compact span {
+  line-height: 20px;
+  font-size: 11px;
+}
+
+/* the same bar on the screen, when the window is shut */
+#bank-cast-hud {
+  position: fixed;
+  left: 50%;
+  bottom: 150px;
+  width: 280px;
+  transform: translateX(-50%);
+  z-index: 40;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: stretch;
+  animation: bank-hud-in 0.18s ease-out;
+}
+#bank-cast-hud small {
+  text-align: center;
+  font-size: 10px;
+  color: #d8c89a;
+  text-shadow: 1px 1px 0 #000;
+}
+@keyframes bank-hud-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bank-cast-fill {
+    animation: none;
+  }
+  #bank-cast-hud {
+    animation: none;
+  }
+}

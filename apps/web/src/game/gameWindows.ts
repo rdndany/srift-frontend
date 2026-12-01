@@ -78,7 +78,7 @@ export function makeWindows(parts: WindowParts) {
     const next = open ?? !s.giftShopOpen;
     if (next === s.giftShopOpen) return;
     if (next) {
-      useUi.setState({ giftShopOpen: true, socialOpen: false, partyOpen: false, questLogOpen: false, codexOpen: false, inspect: null });
+      useUi.setState({ giftShopOpen: true, satchelOpen: false, socialOpen: false, partyOpen: false, questLogOpen: false, codexOpen: false, inspect: null });
       if (session.screen !== 'none') sendCommand({ t: 'closeMenu' });
       // The pause screen (Esc: the account, the settings, "Back to the game") makes way too: the Shop opens alone, and closing it goes back to the game.
       overlay.style.display = 'none';
@@ -88,10 +88,26 @@ export function makeWindows(parts: WindowParts) {
       relockIfFree();
     }
   }
-  /** Is a window up that needs the mouse (the quest log, party, social, the Shop, trade, a player's menu, a look at a player)? */
+  /** The Satchel window (the pouch on the left edge, online only): the Token Notes and banking them near a Stashkeeper. It opens like the Shop does, over the game with the mouse back. */
+  function toggleSatchel(open?: boolean): void {
+    const s = useUi.getState();
+    if (!online) return;
+    const next = open ?? !s.satchelOpen;
+    if (next === s.satchelOpen) return;
+    if (next) {
+      useUi.setState({ satchelOpen: true, giftShopOpen: false, socialOpen: false, partyOpen: false, questLogOpen: false, codexOpen: false, inspect: null });
+      if (session.screen !== 'none') sendCommand({ t: 'closeMenu' });
+      overlay.style.display = 'none';
+      if (document.pointerLockElement) document.exitPointerLock();
+    } else {
+      useUi.setState({ satchelOpen: false });
+      relockIfFree();
+    }
+  }
+  /** Is a window up that needs the mouse (the quest log, party, social, the Shop, the Satchel, trade, a player's menu, a look at a player)? */
   function mouseWindowOpen(): boolean {
     const s = useUi.getState();
-    return s.giftShopOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || s.land.confirm || s.land.manage;
+    return s.giftShopOpen || s.satchelOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || s.land.confirm || s.land.manage;
   }
   /** Back to the game after a window closed, when nothing else needs the mouse. */
   function relockIfFree(): void {
@@ -181,6 +197,14 @@ export function makeWindows(parts: WindowParts) {
       }
       return true;
     }
+    // The Satchel closes with E or Escape.
+    if (useUi.getState().satchelOpen) {
+      if (e.code === 'KeyE' || e.code === 'Escape') {
+        e.preventDefault();
+        toggleSatchel(false);
+      }
+      return true;
+    }
     // The Codex closes with B, E or Escape.
     if (useUi.getState().codexOpen) {
       if (e.code === 'KeyB' || e.code === 'KeyE' || e.code === 'Escape') {
@@ -219,5 +243,5 @@ export function makeWindows(parts: WindowParts) {
     return false;
   }
 
-  return { toggleCodex, toggleQuestLog, togglePartyWindow, toggleSocialWindow, toggleGiftShop, mouseWindowOpen, relockIfFree, showTrade, openPlayerMenu, closePlayerMenu, openSignEdit, closeSignEdit, handleKey };
+  return { toggleCodex, toggleQuestLog, togglePartyWindow, toggleSocialWindow, toggleGiftShop, toggleSatchel, mouseWindowOpen, relockIfFree, showTrade, openPlayerMenu, closePlayerMenu, openSignEdit, closeSignEdit, handleKey };
 }

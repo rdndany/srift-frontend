@@ -416,8 +416,23 @@ float around(float a, float k) {
   return mix(lane(i, k), lane(i + 1.0, k), f);
 }
 
+/** 1 where the sky shows at this point of the picture (or it is off the picture: the light comes from beyond the edge), 0 where something solid is. */
+float skyAt(vec2 q) {
+  if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return 1.0;
+  return readDepth(q) > 0.999 ? 1.0 : 0.0;
+}
+
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
   if (uAmount < 0.002) {
+    outputColor = vec4(0.0);
+    return;
+  }
+  // The light has to reach this point of the picture: walk from it toward the light, and where rock, a wall or a roof is in the way
+  // there is no streak (in a shaft under an opening the fan used to be laid over the stone walls).
+  float reach = 0.0;
+  for (int i = 1; i <= 8; i++) reach += skyAt(mix(uv, uSunUv, float(i) / 9.0));
+  reach = smoothstep(0.55, 1.0, reach / 8.0);
+  if (reach < 0.002) {
     outputColor = vec4(0.0);
     return;
   }
@@ -434,7 +449,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float fall = exp(-r * 1.15) * (0.25 + 0.75 * smoothstep(0.0, 0.5, r));
   // The sky takes the light fully; land and sea in the way take some of it.
   float seen = depth > 0.999 ? 1.0 : 0.5;
-  outputColor = vec4(uColor * streak * fall * uAmount * seen, 1.0);
+  outputColor = vec4(uColor * streak * fall * uAmount * seen * reach, 1.0);
 }
 `;
 

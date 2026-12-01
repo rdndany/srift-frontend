@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { CLASSES, MOUNTS, POTIONS, POTION_BLURB, POTION_LABEL, mountSpeedText, type PotionEffect, type TipLine } from '@solrift/shared';
+import { CLASSES, MOUNTS, POTIONS, formatNote, POTION_BLURB, POTION_LABEL, mountSpeedText, type PotionEffect, type TipLine } from '@solrift/shared';
 import { Tip } from './ItemView';
 import { lookOf } from '../game/character';
 import { paletteOfCode, paletteOfLook } from '../game/lookPalette';
@@ -278,6 +278,36 @@ const HEART_PAL: Record<string, [number, number, number]> = { w: [255, 255, 255]
 const MEAT = ['     mkMm', '   mmMMMm', '  mMMMMMm', ' mMMMMMbm', ' mMMMbb  ', '  mMbb   ', '   bb    ', '  b      ', '         '];
 const MEAT_PAL: Record<string, [number, number, number]> = { m: [107, 58, 26], M: [176, 98, 42], k: [232, 176, 96], b: [240, 224, 196] };
 /** A voxel mark beside a bar: the heart and the haunch. */
+/** A pouch, 9A-9, for the satchel's bar. */
+const POUCH = ['   ttt   ', '  tTTTt  ', '   bBb   ', '  bBBBb  ', ' bBBsBBb ', ' bBBBBBb ', ' bBBBBBb ', '  bbbbb  ', '         '];
+const POUCH_PAL: Record<string, [number, number, number]> = { t: [120, 78, 30], T: [232, 196, 110], b: [110, 64, 24], B: [200, 140, 60], s: [255, 226, 140] };
+
+/** Tokens for a small bar: four significant digits, no trailing zeros (3.456, 0.00012, 1234). */
+const brief = (n: number): string => (n >= 1000 ? String(Math.round(n)) : Number(n.toPrecision(4)).toString());
+
+/** The satchel under the food bar: how full it is, and what its Token Notes are worth (what a creature's kill could make you lose). */
+function SatchelBar() {
+  const view = useUi((s) => s.satchel);
+  if (!view || (view.slots === 0 && view.notes.length === 0)) return null;
+  const sum = Math.round(view.notes.reduce((s, n) => s + n.amount, 0) * 1e6) / 1e6;
+  const full = view.notes.length >= view.slots;
+  const title = `Satchel: ${view.notes.length} of ${view.slots} Token Notes, worth ${formatNote(sum)} $SOLRIFT. It has ${view.slots} of ${view.size} slots left; each note you bank uses one up. Bank them in the Satchel window; if a creature kills you, some of them fall.`;
+  return (
+    <div className="pf-stat" data-testid="satchel-bar" title={title}>
+      <span className="pf-mark">
+        <Sprite rows={POUCH} pal={POUCH_PAL} />
+      </span>
+      <div className={`pf-bar satchel${full ? ' full' : ''}`}>
+        <i style={{ width: `${view.slots > 0 ? Math.min(100, (view.notes.length / view.slots) * 100).toFixed(1) : 100}%` }} />
+        <span data-testid="satchel-count">
+          {view.notes.length}/{view.slots}
+          {sum > 0 ? ` - ${brief(sum)} $SOLRIFT` : ''}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function StatMark({ kind }: { kind: 'health' | 'food' | 'water' }) {
   if (kind === 'health') return <span className="pf-mark"><Sprite rows={HEART} pal={HEART_PAL} /></span>;
   if (kind === 'water') return <span className="pf-mark"><Sprite rows={DROP} pal={DROP_PAL} /></span>;
@@ -412,6 +442,7 @@ export function PlayerFrame() {
                 <StatMark kind="food" />
                 <Bar kind="food" value={hunger} max={20} label={`${Math.ceil(hunger)} / 20`} title={`Food ${Math.ceil(hunger)} / 20`} />
               </div>
+              <SatchelBar />
               {hasThirst && (
                 <div className="pf-stat" title={`Water ${Math.ceil(thirst)} / 20. Fill a bottle in the rain, or boil sea water over a fire.`}>
                   <StatMark kind="water" />

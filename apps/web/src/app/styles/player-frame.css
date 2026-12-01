@@ -209,6 +209,18 @@
 #player-frame .pf-bar.thirst i {
   background: linear-gradient(#bfe6ff, #3d9bf0 48%, #1a4f96);
 }
+#player-frame .pf-bar.satchel {
+  background: linear-gradient(#2e2210, #120c04);
+}
+#player-frame .pf-bar.satchel i {
+  background: linear-gradient(#ffe7a0, #e0a63a 48%, #8a5a10);
+}
+#player-frame .pf-bar.satchel.full {
+  border-color: #6a1a10;
+}
+#player-frame .pf-bar.satchel.full i {
+  background: linear-gradient(#ffc08a, #e0662a 48%, #8a2c10);
+}
 /* Status effects, under the bars and outside the plate, lined up with the bars. The mount icon sits in the same row.
    Drawn on the page itself so a window that has the mouse cannot cover them. */
 .pf-buffs {

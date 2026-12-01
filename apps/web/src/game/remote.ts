@@ -69,6 +69,7 @@ import {
   type InspectView,
   type SocialAction,
   type SocialView,
+  type SatchelView,
   type DuelAct,
   type TradeAct,
   type TradeView,
@@ -161,6 +162,8 @@ export interface RemoteCallbacks {
   onAdmin?(on: boolean): void;
   /** The lists of the social window, and the answer to a look at a player (null: they are not here). */
   onSocial?(view: SocialView): void;
+  /** The satchel's notes, the banking cast and the notes on the ground nearby. */
+  onSatchel?(view: SatchelView): void;
   onInspect?(name: string, view: InspectView | null): void;
   /** Your trade: the table opens, changes and closes (null); and somebody asks you to trade (null: the request is over). */
   onTrade?(view: TradeView | null): void;
@@ -736,6 +739,9 @@ export class RemoteSession implements ClientSession {
         return;
       case 'social':
         this.cb.onSocial?.(msg.view);
+        return;
+      case 'satchel':
+        this.cb.onSatchel?.(msg.view);
         return;
       case 'inspected':
         this.cb.onInspect?.(msg.name, msg.view);

@@ -13,6 +13,7 @@ import { TradeUI } from './TradeUI';
 import { DuelUI } from './DuelUI';
 import { PlayerUI } from './PlayerUI';
 import { PickupFeed } from './PickupFeed';
+import { BankCastHud, SatchelButton, SatchelWindow } from './SatchelPanel';
 import { RecipeToast } from './RecipeToast';
 import { PlayerFrame } from './PlayerFrame';
 import { GiftShop } from './GiftShop';
@@ -113,6 +114,9 @@ export function GameUI() {
       <PlayerFrame />
       <GiftShop />
       <ShopWindow />
+      <SatchelButton />
+      <SatchelWindow />
+      <BankCastHud />
       <BossFrame />
       <BossBanner />
       <MenuScreen />

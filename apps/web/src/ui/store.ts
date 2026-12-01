@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { QuestLog, type PotionEffect, type AchBoard, type MobKind, type BountyView, type BossView, type RiftView, type DungeonView, type AttrKey, type AuctionCommand, type AuctionView, type StashCommand, type StashView, type ClassView, type Container, type CreativeAmount, type GearRoll, type GearSpec, type ClassId, type StatusView, type MountView, type InspectView, type SocialAction, type SocialView, type DuelAct, type TradeAct, type TradeView, type Menu, type MenuKind, type PartyAction, type PartyMemberView, type QuestLogJSON, type RecipeBook } from '@solrift/shared';
+import { QuestLog, type PotionEffect, type AchBoard, type MobKind, type BountyView, type BossView, type RiftView, type DungeonView, type AttrKey, type AuctionCommand, type AuctionView, type StashCommand, type StashView, type ClassView, type Container, type CreativeAmount, type GearRoll, type GearSpec, type ClassId, type StatusView, type MountView, type InspectView, type SocialAction, type SocialView, type SatchelView, type DuelAct, type TradeAct, type TradeView, type Menu, type MenuKind, type PartyAction, type PartyMemberView, type QuestLogJSON, type RecipeBook } from '@solrift/shared';
 import type { LandClaimView, LandDetail, LandPreview, LandPublicConfig, Perms } from '@solrift/shared';
 import type { ItemIcons } from '../game/icons';
 import type { MapData } from '../game/mapData';
@@ -62,6 +62,8 @@ export interface UiApi {
   auction(cmd: AuctionCommand): void;
   /** At the Stashkeeper: put an inventory slot's items into the wallet's stash, or take some out. The stash answers with its view (stash in the state). */
   stash(cmd: StashCommand): void;
+  /** At the Stashkeeper: start (or stop) banking the Token Notes of the satchel. The satchel's view says how the cast goes (satchel in the state). */
+  bank(a: 'start' | 'cancel'): void;
   /** Open or close the quest log (key L). */
   toggleQuestLog(open?: boolean): void;
   /** The party: invite, accept or decline an invitation, leave, remove a member, hand over the lead. */
@@ -72,6 +74,8 @@ export interface UiApi {
   toggleSocialWindow(open?: boolean): void;
   /** Open or close the Shop window (the gift on the left edge, online only). */
   toggleGiftShop(open?: boolean): void;
+  /** Open or close the Satchel window (the pouch on the left edge): the Token Notes, and banking them near a Stashkeeper. */
+  toggleSatchel(open?: boolean): void;
   toggleCodex(open?: boolean): void;
   socialRefresh(): void;
   socialAct(action: SocialAction, name: string): void;
@@ -290,6 +294,9 @@ export interface UiState {
   auction: AuctionView | null;
   /** The wallet's stash as the Stashkeeper last showed it (null: the window is not open). */
   stash: StashView | null;
+  /** The satchel, its banking cast and the notes on the ground nearby as the server last sent them (null: nothing yet) and when (performance.now) they came, to count the seconds down. */
+  satchel: SatchelView | null;
+  satchelAt: number;
   questLogOpen: boolean;
   /** The achievements: the counts of the deeds and the ids won (as the session last sent them). */
   ach: { stats: Record<string, number>; done: string[] };
@@ -307,6 +314,7 @@ export interface UiState {
   online: boolean;
   /** The Shop window (the gift on the left edge): what $SOLRIFT buys, over the game with the mouse back. */
   giftShopOpen: boolean;
+  satchelOpen: boolean;
   inspect: { name: string; view: InspectView | null } | null;
   /** The player the crosshair rests on (it stays a few seconds after you look away), for the target frame. `look` is their face. */
   target: { name: string; cls?: ClassId; level?: number; guild?: string; look?: number; hp?: number; hm?: number; se?: StatusView[] } | null;
@@ -407,6 +415,8 @@ export const useUi = create<UiState>()(() => ({
   shopOpen: false,
   auction: null,
   stash: null,
+  satchel: null,
+  satchelAt: 0,
   armor: 0,
   poison: 0,
   foodSick: 0,
@@ -433,6 +443,7 @@ export const useUi = create<UiState>()(() => ({
   socialOpen: false,
   online: false,
   giftShopOpen: false,
+  satchelOpen: false,
   inspect: null,
   target: null,
   mobTarget: null,
