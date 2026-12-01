@@ -466,6 +466,46 @@ describe('mesher', () => {
     expect(waterSides).toBe(4);
   });
 
+  /** Upright quads lying in the plane x = 6 (the wall between the cells at x = 5 and x = 6). */
+  const wallsAt6 = (m: ReturnType<typeof meshChunk>['translucent']): number => {
+    let n = 0;
+    if (!m) return 0;
+    eachQuad(m, (verts) => {
+      const xs = verts.map((v) => m.positions[v * 3]!);
+      const ys = verts.map((v) => m.positions[v * 3 + 1]!);
+      if (Math.max(...ys) - Math.min(...ys) < 0.01) return;
+      if (Math.min(...xs) > 5.9 && Math.max(...xs) < 6.1) n++;
+    });
+    return n;
+  };
+
+  it('keeps the sides of ice that lies under the water, and the water faces that touch it', () => {
+    const p = emptyRegion();
+    p[regionIndex(5, 10, 5)] = B.WATER;
+    p[regionIndex(6, 10, 5)] = B.ICE;
+    p[regionIndex(6, 11, 5)] = B.WATER; // (water over the ice: it is no sheet, but a block in the sea)
+    p[regionIndex(5, 11, 5)] = B.WATER; // (and the sea goes on beside it, so there is no wall of water there)
+    const r = meshChunk(p);
+    // The ice's side towards the water, and the water's side towards the ice: both are drawn.
+    expect(wallsAt6(r.translucent)).toBe(2);
+  });
+
+  it('keeps the sides of packed ice in the water, so it is not seen through', () => {
+    const p = emptyRegion();
+    p[regionIndex(5, 10, 5)] = B.WATER;
+    p[regionIndex(6, 10, 5)] = B.PACKED_ICE;
+    const r = meshChunk(p);
+    let side = 0;
+    if (r.opaque) {
+      eachQuad(r.opaque, (verts) => {
+        const xs = verts.map((v) => r.opaque!.positions[v * 3]!);
+        const ys = verts.map((v) => r.opaque!.positions[v * 3 + 1]!);
+        if (Math.max(...ys) - Math.min(...ys) > 0.01 && Math.min(...xs) > 5.9 && Math.max(...xs) < 6.1) side++;
+      });
+    }
+    expect(side).toBe(1);
+  });
+
   it('draws the full side of water that sits in a cave', () => {
     const p = emptyRegion();
     for (let x = 4; x <= 7; x++) {

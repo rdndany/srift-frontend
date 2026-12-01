@@ -404,6 +404,11 @@ export function meshChunk(region: Uint16Array, tint?: Uint8Array): MeshResult {
   const coversWater = (nid: number): boolean => nid !== 0 && FLUID_KIND[nid] === 0 && IS_OPAQUE[nid] === 0 && BLOCKS[nid].shape === 'cube' && BLOCKS[nid].render === 'translucent';
   const watery = (x: number, y: number, z: number): boolean => y >= 0 && FLUID_KIND[blockAt(x, y, z)] === FLUID_WATER;
   /**
+   * Ice that floats on the water as a sheet: plain ice with nothing but air over it. Only a sheet melts into the water round it (no side of its own, and
+   * the water gives up its face towards it). Ice under water or under another block, and packed ice (which is solid), are blocks like any other and keep their sides.
+   */
+  const iceSheet = (x: number, y: number, z: number): boolean => blockAt(x, y, z) === B.ICE && blockAt(x, y + 1, z) === 0;
+  /**
    * How high this fluid stands in the cell, from 0 to 1. The same fluid above it fills the cell: a fall is a full column.
    * A solid block is -1 (it does not pull the surface down). Air is 0.
    */
@@ -515,11 +520,11 @@ export function meshChunk(region: Uint16Array, tint?: Uint8Array): MeshResult {
             // The same fluid is one body. No wall between two cells of it, whatever their heights: the surface
             // slopes across the join, and a wall there is the dark edge between blocks.
             if (FLUID_KIND[nid] === fluid) continue;
-            else if (fluid === FLUID_WATER && coversWater(nid)) continue;
+            else if (fluid === FLUID_WATER && coversWater(nid) && (nid !== B.ICE || iceSheet(nx, ny, nz))) continue;
             drop = 16 - ownTop;
           } else if (nid === id && def.cullSame && seat === 0 && !seatOf(nx, ny, nz)) continue;
-          // Ice meets the water with no side of its own. A side that faces the air is the edge of the sheet, and stays.
-          else if ((id === B.ICE || id === B.PACKED_ICE) && face.kind === 'side' && FLUID_KIND[nid] === FLUID_WATER) continue;
+          // A sheet of ice meets the water with no side of its own. A side that faces the air is the edge of the sheet, and stays.
+          else if (id === B.ICE && face.kind === 'side' && FLUID_KIND[nid] === FLUID_WATER && iceSheet(x, y, z)) continue;
           if (face.kind === 'side' && lift + drop >= 16) continue;
 
           const translucent = def.render === 'translucent';
