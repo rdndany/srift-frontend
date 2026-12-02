@@ -832,7 +832,7 @@ export function meshChunk(region: Uint16Array, tint?: Uint8Array): MeshResult {
           }
         } else if (BOXED.has(def.shape)) {
           // Slabs, stairs, doors, fences...: a handful of boxes. Faces on the cell boundary are dropped when the block next to them is solid.
-          const plain = def.shape !== 'slab' && def.shape !== 'stair' && def.shape !== 'wall' && def.shape !== 'table' && def.shape !== 'lantern' && def.shape !== 'cake' && def.shape !== 'chest';
+          const plain = def.shape !== 'slab' && def.shape !== 'stair' && def.shape !== 'wall' && def.shape !== 'table' && def.shape !== 'lantern' && def.shape !== 'cake' && def.shape !== 'chest' && def.shape !== 'cauldron' && def.shape !== 'brewing_stand';
           const tiles = plain ? { top: tile, bottom: tile, side: tile } : def.tiles;
           const ladder = ladderInfo(id);
           const onlyAxis = ladder ? (ladder.facing < 2 ? 0 : 2) : -1;
@@ -971,7 +971,7 @@ function emitWire(b: Builder, power: number, x: number, y: number, z: number, ar
   if (tall & 8) side(z + 0.02, x + 5 / 16, x + 11 / 16);
 }
 
-const BOXED = new Set(['slab', 'stair', 'door', 'trapdoor', 'ladder', 'fence', 'gate', 'pane', 'table', 'lever', 'button', 'plate', 'lantern', 'chain', 'cocoa', 'cake', 'wall', 'sign', 'chest', 'skull']);
+const BOXED = new Set(['slab', 'stair', 'door', 'trapdoor', 'ladder', 'fence', 'gate', 'pane', 'table', 'lever', 'button', 'plate', 'lantern', 'chain', 'cocoa', 'cake', 'wall', 'sign', 'chest', 'skull', 'cauldron', 'brewing_stand']);
 
 const CAMPFIRE_LOG = { top: tileIndex('log_top'), bottom: tileIndex('log_top'), side: tileIndex('log_side') };
 const CAMPFIRE_FIRE = tileIndex('fire_0');

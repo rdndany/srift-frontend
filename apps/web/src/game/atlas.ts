@@ -1622,6 +1622,175 @@ PAINTERS.beacon_side = (x, y, r) => {
   return jitter([128, 206, 226], 8, r);
 };
 
+// ---- the workshop of the pale oak cottage: barrel, blast furnace, cauldron, brewing stand ----
+const BARREL_WOOD: RGB = [122, 90, 52];
+const HOOP: RGB = [66, 68, 76];
+PAINTERS.barrel_side = (x, y, r) => {
+  // Vertical staves, a dark seam between them, and two iron hoops with a lit upper edge.
+  if (y === 2 || y === 12) return jitter(shade(HOOP, 1.25), 4, r);
+  if (y === 3 || y === 13) return jitter(HOOP, 4, r);
+  if (y === 4 || y === 14) return jitter(shade(HOOP, 0.7), 4, r);
+  if (x % 4 === 3) return jitter(shade(BARREL_WOOD, 0.62), 4, r);
+  const stave = Math.floor(x / 4);
+  const grain = vnoise(x, y * 0.35, 3, 810 + stave);
+  return jitter(shade(BARREL_WOOD, 0.9 + grain * 0.26 + (x % 4 === 0 ? 0.08 : 0)), 5, r);
+};
+PAINTERS.barrel_top = (x, y, r) => {
+  // The lid: a rim of wood round a dark, sunk opening.
+  const d = Math.hypot(x - 7.5, y - 7.5);
+  if (edge(x, y)) return jitter(shade(HOOP, 0.9), 3, r);
+  if (d < 4.6) return jitter(d > 3.6 ? [38, 26, 16] : [24, 16, 10], 3, r);
+  if (d < 5.6) return jitter(shade(BARREL_WOOD, 1.15), 4, r);
+  return jitter(shade(BARREL_WOOD, 0.95 + (x % 5 === 0 ? -0.1 : 0.04)), 5, r);
+};
+const FURNACE_IRON: RGB = [72, 74, 84];
+PAINTERS.blast_furnace_side = (x, y, r) => {
+  // Riveted dark iron plates round a barred fire box with a white-hot floor.
+  if (x >= 3 && x <= 12 && y >= 7 && y <= 13) {
+    if (x === 3 || y === 7) return shade(FURNACE_IRON, 0.55);
+    if (y === 13) return jitter([255, 188, 70], 10, r);
+    if (y === 12) return jitter([236, 112, 28], 12, r);
+    if (x % 3 === 1) return jitter([108, 110, 120], 4, r);
+    return jitter(y >= 10 ? [150, 56, 18] : [28, 24, 26], 6, r);
+  }
+  if (x >= 2 && x <= 13 && y >= 6 && y <= 14) return y === 6 || x === 2 ? shade(FURNACE_IRON, 1.3) : shade(FURNACE_IRON, 0.62);
+  if ((x === 1 || x === 14) && (y === 1 || y === 14)) return [150, 152, 162]; // rivets
+  if (y <= 1) return jitter(shade(FURNACE_IRON, 1.12), 3, r);
+  if (y >= 14) return jitter(shade(FURNACE_IRON, 0.7), 3, r);
+  return jitter(FURNACE_IRON, 5, r);
+};
+PAINTERS.blast_furnace_top = (x, y, r) => {
+  if (edge(x, y)) return jitter(shade(FURNACE_IRON, 0.7), 3, r);
+  if (x >= 4 && x <= 11 && y >= 4 && y <= 11) {
+    if (x === 4 || y === 4) return [14, 14, 18];
+    if (x === 11 || y === 11) return shade(FURNACE_IRON, 1.3);
+    return jitter(x % 2 === 0 ? [30, 30, 36] : [56, 56, 64], 3, r);
+  }
+  return jitter(FURNACE_IRON, 5, r);
+};
+const POT_IRON: RGB = [54, 56, 64];
+PAINTERS.cauldron_side = (x, y, r) => {
+  // Cast iron: a lit lip, a shaded belly, a band of rivets, and the feet a shade darker.
+  if (y === 0) return jitter(shade(POT_IRON, 1.7), 3, r);
+  if (y === 1) return jitter(shade(POT_IRON, 1.3), 3, r);
+  if (y === 4 && x % 4 === 2) return [132, 134, 146];
+  if (y === 5 && x % 4 === 2) return shade(POT_IRON, 0.5);
+  if (y >= 13) return jitter(shade(POT_IRON, 0.7), 3, r);
+  return jitter(shade(POT_IRON, 1.0 - y * 0.02 + vnoise(x, y, 3, 820) * 0.12), 4, r);
+};
+PAINTERS.cauldron_top = (x, y, r) => {
+  // A lit rim, and inside it the dark hollow (the floor of the pot is the same tile, seen from above).
+  if (x < 2 || x > 13 || y < 2 || y > 13) return jitter(shade(POT_IRON, 1.55), 4, r);
+  if (x === 2 || y === 2) return jitter(shade(POT_IRON, 0.4), 3, r);
+  return jitter(shade(POT_IRON, 0.62 + vnoise(x, y, 3, 821) * 0.1), 3, r);
+};
+PAINTERS.brewing_stand_side = (x, y, r) => {
+  // In block space: a stone foot along the bottom, a golden rod up the middle and an arm across the top.
+  if (y >= 14) return jitter([128, 128, 134], 6, r);
+  if (y >= 12) return jitter(shade([128, 128, 134], 0.8), 5, r);
+  if ((y >= 2 && y <= 3)) return jitter(x === 7 || x === 8 ? [230, 186, 70] : [206, 160, 52], 8, r);
+  if (x === 7 || x === 8) return jitter(x === 7 ? [236, 192, 76] : [190, 142, 44], 8, r);
+  return jitter([128, 128, 134], 6, r);
+};
+PAINTERS.brewing_stand_top = (x, y, r) => {
+  if (x >= 7 && x <= 8 && y >= 7 && y <= 8) return jitter([240, 200, 84], 8, r);
+  return jitter(edge(x, y) ? [96, 96, 102] : [136, 136, 142], 7, r);
+};
+BEVELED_TILES.add('barrel_top');
+BEVELED_TILES.add('blast_furnace_top');
+
+// The other workstations of the pale oak house: each is a plain cube with its own top and sides.
+const SMOKE_STONE: RGB = [118, 112, 104];
+PAINTERS.smoker_side = (x, y, r) => {
+  // Smoke-blackened stone round a log-framed fire door with a grate.
+  if (x >= 3 && x <= 12 && y >= 6 && y <= 13) {
+    if (x === 3 || x === 12 || y === 6 || y === 13) return jitter([84, 56, 32], 5, r);
+    return jitter(y >= 10 ? [190, 96, 30] : x % 2 === 0 ? [30, 26, 24] : [58, 54, 52], 8, r);
+  }
+  if (y <= 1 || y >= 14) return jitter(shade(SMOKE_STONE, 0.7), 4, r);
+  return jitter(shade(SMOKE_STONE, 0.8 + vnoise(x, y, 3, 830) * 0.3), 5, r);
+};
+PAINTERS.smoker_top = (x, y, r) => {
+  if (edge(x, y)) return jitter(shade(SMOKE_STONE, 0.7), 3, r);
+  if (x >= 5 && x <= 10 && y >= 5 && y <= 10) return jitter(x % 2 === 0 ? [20, 18, 18] : [44, 40, 38], 4, r);
+  return jitter(shade(SMOKE_STONE, 0.95 + vnoise(x, y, 3, 831) * 0.2), 5, r);
+};
+const LOOM_WOOD: RGB = [172, 130, 78];
+PAINTERS.loom_side = (x, y, r) => {
+  // Two posts, a beam across the top and a hank of threads (red, white and blue) strung between them.
+  if (x <= 2 || x >= 13) return jitter(shade(LOOM_WOOD, 0.8), 5, r);
+  if (y <= 2) return jitter(shade(LOOM_WOOD, 1.1), 5, r);
+  if (y >= 13) return jitter(shade(LOOM_WOOD, 0.7), 5, r);
+  const k = Math.floor((x - 3) / 2) % 3;
+  return jitter(k === 0 ? [190, 60, 56] : k === 1 ? [226, 226, 218] : [66, 96, 176], 8, r);
+};
+PAINTERS.loom_top = (x, y, r) => {
+  if (edge(x, y)) return jitter(shade(LOOM_WOOD, 0.75), 3, r);
+  return jitter(y === 4 || y === 11 ? shade(LOOM_WOOD, 0.8) : shade(LOOM_WOOD, 0.98 + (y % 4 === 0 ? 0.1 : 0)), 5, r);
+};
+const SMITH_DARK: RGB = [58, 54, 60];
+PAINTERS.smithing_table_top = (x, y, r) => {
+  // A dark iron slab with a hammer and a pair of tongs laid on it.
+  if (edge(x, y)) return jitter(shade(SMITH_DARK, 0.7), 3, r);
+  if (y >= 5 && y <= 6 && x >= 3 && x <= 9) return x <= 5 ? jitter([128, 88, 50], 4, r) : jitter([150, 152, 160], 4, r);
+  if (y >= 9 && y <= 10 && x >= 7 && x <= 12) return jitter([120, 124, 132], 4, r);
+  return jitter(shade(SMITH_DARK, 0.9 + vnoise(x, y, 3, 832) * 0.3), 4, r);
+};
+PAINTERS.smithing_table_side = (x, y, r) => {
+  if (y <= 3) return jitter(shade(SMITH_DARK, 1.15), 4, r);
+  if (y === 4) return jitter(shade(SMITH_DARK, 0.5), 3, r);
+  if (x <= 1 || x >= 14) return jitter([96, 70, 42], 5, r);
+  return jitter([138, 104, 62], 6, r);
+};
+const CUTTER_STONE: RGB = [132, 130, 126];
+PAINTERS.stonecutter_top = (x, y, r) => {
+  // A stone bench with a round steel blade standing in a slot along the middle.
+  if (edge(x, y)) return jitter(shade(CUTTER_STONE, 0.7), 3, r);
+  if (y >= 6 && y <= 9) return x >= 2 && x <= 13 ? jitter([186, 190, 198], 5, r) : jitter(shade(CUTTER_STONE, 0.6), 3, r);
+  return jitter(shade(CUTTER_STONE, 0.95 + vnoise(x, y, 3, 833) * 0.25), 5, r);
+};
+PAINTERS.stonecutter_side = (x, y, r) => {
+  if (y <= 7) return jitter(shade(CUTTER_STONE, 1.05 + vnoise(x, y, 3, 834) * 0.2), 5, r);
+  if (y === 8) return jitter(shade(CUTTER_STONE, 0.55), 3, r);
+  return jitter([108, 84, 54], 6, r);
+};
+const COMPOST_WOOD: RGB = [128, 92, 54];
+PAINTERS.composter_side = (x, y, r) => {
+  // Slatted wood: boards with dark gaps between them.
+  if (y % 4 === 3) return jitter(shade(COMPOST_WOOD, 0.45), 4, r);
+  if (x <= 1 || x >= 14) return jitter(shade(COMPOST_WOOD, 0.8), 4, r);
+  return jitter(shade(COMPOST_WOOD, 0.95 + vnoise(x, y, 3, 835) * 0.2), 5, r);
+};
+PAINTERS.composter_top = (x, y, r) => {
+  if (edge(x, y) || x === 1 || x === 14 || y === 1 || y === 14) return jitter(shade(COMPOST_WOOD, 0.85), 4, r);
+  return jitter(x % 3 === 0 ? [74, 94, 38] : x % 3 === 1 ? [92, 66, 36] : [58, 46, 30], 8, r);
+};
+PAINTERS.scaffolding_side = (x, y, r) => {
+  // Bamboo poles at the edges, with lashed rungs and open space between.
+  if (x <= 1 || x >= 14) return jitter([200, 176, 78], 8, r);
+  if (y <= 1 || y >= 14) return jitter(shade([200, 176, 78], 0.85), 8, r);
+  if (y === 7 || y === 8) return jitter([186, 160, 66], 8, r);
+  return jitter(shade([200, 176, 78], 0.35 + (x === 7 || x === 8 ? 0.25 : 0)), 6, r);
+};
+PAINTERS.scaffolding_top = (x, y, r) => {
+  if (edge(x, y) || x === 7 || x === 8 || y === 7 || y === 8) return jitter([210, 184, 84], 8, r);
+  return jitter(shade([200, 176, 78], 0.4), 5, r);
+};
+const LECT_WOOD: RGB = [152, 112, 64];
+PAINTERS.lectern_side = (x, y, r) => {
+  // A slanted desk on a post: the top of the block is the book rest, the sides show the plain post and the foot.
+  if (y <= 3) return jitter(shade(LECT_WOOD, 1.1), 4, r);
+  if (y >= 13) return jitter(shade(LECT_WOOD, 0.75), 4, r);
+  if (x >= 5 && x <= 10) return jitter(shade(LECT_WOOD, 0.85), 4, r);
+  return jitter(shade(LECT_WOOD, 0.55), 4, r);
+};
+PAINTERS.lectern_top = (x, y, r) => {
+  if (edge(x, y)) return jitter(shade(LECT_WOOD, 0.8), 3, r);
+  if (x >= 3 && x <= 12 && y >= 3 && y <= 12) return jitter(x === 7 || x === 8 ? [226, 220, 196] : y < 7 ? [236, 230, 210] : [214, 206, 182], 5, r);
+  return jitter(LECT_WOOD, 5, r);
+};
+for (const t of ['smoker_top', 'loom_top', 'smithing_table_top', 'stonecutter_top', 'composter_top', 'lectern_top']) BEVELED_TILES.add(t);
+
 // The World Beyond: stones, woods, crystals, corals and glowing plants drawn from their data (beyondTiles.ts).
 Object.assign(PAINTERS, beyondPainters());
 for (const name of beyondBeveledTiles()) BEVELED_TILES.add(name);

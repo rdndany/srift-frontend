@@ -3,6 +3,7 @@ import {
   AnvilMenu,
   B,
   BLOCKS,
+  BUILDINGS,
   EnchantMenu,
   GrindstoneMenu,
   TradeMenu,
@@ -186,6 +187,8 @@ export function installDebugHooks(parts: DebugParts): void {
       local?.realm.blockChanged(x, y, z); // like any other change next to a liquid
     },
     getBlock: (x: number, y: number, z: number) => world.getBlock(x, y, z),
+    /** Set a building (see /build) down with its doorstep at x,z on the ground at y, facing 0..3 (+x, -x, +z, -z). */
+    build: (name: string, x: number, groundY: number, z: number, facing: number) => BUILDINGS[name].place(world, x, groundY, z, facing),
     setDebug(v: boolean) {
       hud.debugVisible = v;
     },

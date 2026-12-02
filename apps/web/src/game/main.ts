@@ -9,6 +9,8 @@ import {
   LoopbackLink,
   ADVENTURE_SEED,
   INSTANCE_FLOOR,
+  BUILDINGS,
+  facingOfYaw,
   MOBS,
   instanceFootprint,
   SaveError,
@@ -334,7 +336,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     const [name, arg] = text.replace(/^\//, '').trim().toLowerCase().split(/\s+/);
     if (!text.startsWith('/')) return;
     if (name === 'help') {
-      chat.add('Commands: /help /world [overworld|beyond|square|showcase|castle] /find <block> (in the showcase) /admin on|off (block details at the crosshair) /spawn <mob id> [count] /mobs [filter] /invasion (creative mode)', 'notice');
+      chat.add('Commands: /help /world [overworld|beyond|square|showcase|castle] /find <block> (in the showcase) /admin on|off (block details at the crosshair) /spawn <mob id> [count] /mobs [filter] /invasion /build pale_oak_house (creative mode)', 'notice');
     } else if (name === 'world') {
       if (KIND === 'adventure') chat.add('Adventure is its own world: leave it from the pause menu and pick another from the title screen.', 'notice');
       else if (!arg) chat.add(`You are in the ${worldName(KIND)}. Use /world overworld, /world beyond, /world square, /world showcase or /world castle.`, 'notice');
@@ -364,6 +366,16 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
       else if (local.realm.invasions.current) chat.add('The Gilded Tide is on already.', 'notice');
       else if (local.realm.startInvasion()) chat.add('The Gilded Tide breaks over the land.', 'notice');
       else chat.add('No place for the Gilded Tide here (explore more land, or move away from villages).', 'notice');
+    } else if (name === 'build') {
+      // Set a building down in front of you (creative mode, or /admin on): the ground under it is levelled and the air over it cleared.
+      const which = (arg ?? '').replace(/-/g, '_');
+      const building = BUILDINGS[which];
+      if (!local || (session.mode !== 'creative' && !adminMode)) chat.add('/build is a cheat: it needs creative mode (F4) or /admin on.', 'notice');
+      else if (!building) chat.add(`Usage: /build <name>. Buildings: ${Object.keys(BUILDINGS).join(', ')}.`, 'notice');
+      else {
+        building.place(world, Math.floor(local.body.x), Math.floor(local.body.y) - 1, Math.floor(local.body.z), facingOfYaw(local.yaw));
+        chat.add(`Built ${building.label} in front of you.`, 'notice');
+      }
     } else if (name === 'spawn' || name === 'mobs') {
       // Your own world: any creature, by its id, in front of you (creative mode, or /admin on). /mobs lists the ids.
       const words = text.replace(/^\//, '').trim().toLowerCase().split(/\s+/).slice(1);

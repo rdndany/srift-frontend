@@ -2445,6 +2445,36 @@ function wightSkullGrid(): Cell[] {
   return outline(g);
 }
 
+/** A cast iron cauldron as it is carried: a wide pot with a lit lip, a dark hollow and three feet. */
+function cauldronItemGrid(): Cell[] {
+  const g = blank();
+  const iron: RGB = [64, 66, 76];
+  fillShape(
+    g,
+    (x, y) => {
+      if (y >= 12 && y <= 14) return x === 3 || x === 4 || x === 11 || x === 12;
+      return y >= 3 && y <= 11 && x >= 2 && x <= 13;
+    },
+    (x, y) => {
+      if (y === 3) return shade(iron, 1.7);
+      if (y === 4 && x > 2 && x < 13) return [20, 20, 26];
+      if (y === 8 && x % 4 === 1) return [140, 142, 154];
+      return shade(iron, (1.15 - y * 0.04) + (hashPx(x, y) - 0.5) * 0.12);
+    },
+  );
+  return outline(g);
+}
+
+/** A brewing stand as it is carried: a stone foot, a golden rod and an arm across the top. */
+function brewingStandItemGrid(): Cell[] {
+  const g = blank();
+  const stone: RGB = [138, 138, 146];
+  const gold: RGB = [226, 180, 64];
+  fillShape(g, (x, y) => (y >= 12 && y <= 13 && x >= 2 && x <= 13) || (x >= 7 && x <= 8 && y >= 3 && y <= 13) || (y >= 3 && y <= 4 && x >= 3 && x <= 12), (x, y) => (y >= 12 ? shade(stone, 1 + (hashPx(x, y) - 0.5) * 0.2) : shade(gold, x === 7 ? 1.12 : 0.92)));
+  for (const [x, y] of [[4, 10], [5, 10], [4, 11], [5, 11], [10, 10], [11, 10], [10, 11], [11, 11]]) dot(g, x, y, [112, 190, 232]);
+  return outline(g);
+}
+
 function lapisGrid(): Cell[] {
   const g = blank();
   const c: RGB = [38, 70, 176];
@@ -3833,6 +3863,8 @@ const BUILDERS: Record<string, () => Cell[]> = {
   nether_star: netherStarGrid,
   soul_dust: soulDustGrid,
   wight_skull_item: wightSkullGrid,
+  cauldron_item: cauldronItemGrid,
+  brewing_stand_item: brewingStandItemGrid,
   diver_helm: divingHelmGrid,
   oxygen: oxygenGrid,
   empty_bottle: () => waterBottleGrid(0, null),
