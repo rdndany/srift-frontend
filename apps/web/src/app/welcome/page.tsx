@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
+import { VIDEO_GAME_LD, jsonLd, pageMetadata } from '@/lib/seo';
 import '@/components/responsive.css';
 
 /**
  * The presentation page: what `solrift.io` shows (see the host rewrite in `next.config.ts`). The game itself
  * lives on the play address. Reachable on any host as `/welcome`.
  */
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'SolRift: a voxel adventure in your browser',
   description: 'Mine, build, fight and ride through an endless world with your friends. No download: it runs in your browser.',
-};
+  path: '/welcome',
+});
 
 /** Where the "Play" buttons go: the game's own address online, the local game page in development. */
 const PLAY_URL = process.env.NEXT_PUBLIC_PLAY_URL ?? (process.env.NODE_ENV === 'production' ? 'https://play.solrift.io' : '/play');
@@ -27,6 +29,8 @@ const FEATURES: { title: string; text: string }[] = [
 
 export default function Welcome() {
   return (
+    <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(VIDEO_GAME_LD) }} />
     <main className="landing">
       <section className="landing-hero">
         <h1>
@@ -68,5 +72,6 @@ export default function Welcome() {
 
       <footer className="landing-foot">SolRift. Solana-powered payments and ownership are planned, devnet first.</footer>
     </main>
+    </>
   );
 }
