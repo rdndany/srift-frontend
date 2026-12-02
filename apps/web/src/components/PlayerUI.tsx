@@ -61,6 +61,7 @@ const FX_LABEL: Record<StatusKind, string> = {
   guard: 'Guard',
   shield: 'Shield',
   evade: 'Evade',
+  wither: 'Wither',
   ...POTION_LABEL,
 };
 

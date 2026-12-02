@@ -10,6 +10,7 @@ import { WandBoltView } from './wandFx';
 import { BOSS_SKINS, hollowKingRig } from './mobBoss';
 import { DEEP_RIGS, DEEP_SKINS, isDeepKind, poseDeep } from './mobDeep';
 import { AURELION_RIG, GILDED_RIGS, GILDED_SKINS } from './mobGilded';
+import { WITHER_SKINS, witherRig } from './mobWither';
 import { batRig, creeperRig, endermanRig, HOSTILE_SKINS, slimeRig, spiderRig, undeadRig } from './mobHostile';
 import { eyes, hash, jit, mix, mul, plain, rect, withFeatures, type Brick, type Feature, type Painter, type Part, type RGB } from './mobPaint';
 import { paintTile } from './atlas';
@@ -62,7 +63,7 @@ DYE_RGB.forEach((c, i) => {
   const lo: [number, number, number] = [c[0] * 0.93, c[1] * 0.93, c[2] * 0.93];
   EXTRA_SKINS[`sheep_wool_${i}`] = (x, y) => jit(hash(x >> 1, y >> 1, 21) > 0.5 ? [c[0], c[1], c[2]] : lo, 6, x, y, 21);
 });
-Object.assign(SKINS, EXTRA_SKINS, HOSTILE_SKINS, BOSS_SKINS, DEEP_SKINS, GILDED_SKINS);
+Object.assign(SKINS, EXTRA_SKINS, HOSTILE_SKINS, BOSS_SKINS, DEEP_SKINS, GILDED_SKINS, WITHER_SKINS);
 
 // Skeletons (and the stray, which is the same in ice): bone shaded from its lit top-left corner to its shadowed edge, yellowed
 // in patches and cracked here and there; a skull with hollow sockets and a glint in them; a bow of wood, a leather quiver.
@@ -624,6 +625,8 @@ export const RIGS: Record<MobKind, Part[]> = {
   stray: skeletonRig('stray'),
   drowned: undeadRig({ p: 'drowned', hair: true, weed: true, glow: 'glow_cyan' }),
   zombie: undeadRig({ p: 'zombie', hair: true }),
+  crypt_wight: undeadRig({ p: 'wight', glow: 'glow_soul' }),
+  wither: witherRig(),
   skeleton: skeletonRig('skeleton'),
   creeper: creeperRig(),
   hollow_king: hollowKingRig(),
@@ -1065,6 +1068,17 @@ export class MobRenderer {
   private fireballMat = new THREE.MeshBasicMaterial({ color: 0xff8a1f });
   private boltMat = new THREE.MeshBasicMaterial({ color: 0x9ab8ff });
   private spellGeo = new THREE.SphereGeometry(0.22, 10, 8);
+  private skullGeo = new THREE.BoxGeometry(0.4, 0.4, 0.4);
+  private skullMats = [new THREE.MeshBasicMaterial({ color: 0x2b2e38 }), new THREE.MeshBasicMaterial({ color: 0x1e3cc8 })];
+  private skullGlow = new THREE.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
+  /** A skull of the Wither: a dark cube (a blue one for the slow, heavy kind) with a faint glow round it. */
+  private makeSkull(blue: boolean): THREE.Mesh {
+    const mesh = new THREE.Mesh(this.skullGeo, this.skullMats[blue ? 1 : 0]);
+    const glow = new THREE.Mesh(this.spellGeo, this.skullGlow);
+    glow.scale.setScalar(blue ? 1.8 : 1.4);
+    mesh.add(glow);
+    return mesh;
+  }
   /** The cubes of every fireball, wand and staff bolt in flight (made on the first one; each cube has its own colour). */
   private cubeMat: THREE.MeshBasicMaterial | null = null;
   private time = 0;
@@ -1365,11 +1379,11 @@ export class MobRenderer {
         if (spell) spell.view.group.visible = false;
         continue;
       }
-      // 0 = arrow, 1 = bottle o' enchanting, 2 = ender pearl, 3 = fireball, 4 = arcane bolt, 5 = a wand's bolt (of cubes), 6 = a staff's.
+      // 0 = arrow, 1 = bottle o' enchanting, 2 = ender pearl, 3 = fireball, 4 = arcane bolt, 5 = a wand's bolt (of cubes), 6 = a staff's, 7 = a Wither's skull, 8 = its blue one.
       const spell = a.spell ?? a.s ?? 0;
-      const kind = a.bottle || a.b ? 1 : a.pearl || a.p ? 2 : spell === 1 ? 3 : spell === 3 && this.kit ? 5 : spell === 4 && this.kit ? 6 : spell > 1 ? 4 : 0;
+      const kind = a.bottle || a.b ? 1 : a.pearl || a.p ? 2 : spell === 1 ? 3 : spell === 3 && this.kit ? 5 : spell === 4 && this.kit ? 6 : spell === 5 ? 7 : spell === 6 ? 8 : spell > 1 ? 4 : 0;
       // Fireballs and arcane bolts draw themselves (see fireFx.ts).
-      if (kind >= 3 && this.fire) {
+      if (kind >= 3 && kind <= 6 && this.fire) {
         const old = this.spells.get(a);
         let sv = old;
         if (old && old.kind !== kind) {
@@ -1409,14 +1423,19 @@ export class MobRenderer {
             ? this.makeArrow()
             : kind === 1
               ? this.makeBottle()
-              : new THREE.Mesh(kind === 2 ? this.pearlGeo : this.spellGeo, kind === 2 ? this.pearlMat : kind === 3 ? this.fireballMat : this.boltMat);
+              : kind >= 7
+                ? this.makeSkull(kind === 8)
+                : new THREE.Mesh(kind === 2 ? this.pearlGeo : this.spellGeo, kind === 2 ? this.pearlMat : kind === 3 ? this.fireballMat : this.boltMat);
         mesh.userData.kind = kind;
         this.arrowMeshes.set(a, mesh);
         this.group.add(mesh);
       }
       mesh.visible = true;
       mesh.position.set(a.x, a.y, a.z);
-      if (kind >= 3) mesh.scale.setScalar(0.9 + 0.2 * Math.sin(this.time * 24));
+      if (kind >= 7) {
+        // A skull tumbles as it flies.
+        mesh.rotation.set(this.time * 6, this.time * 9, 0);
+      } else if (kind >= 3) mesh.scale.setScalar(0.9 + 0.2 * Math.sin(this.time * 24));
       if (kind === 1) {
         mesh.lookAt(a.x + a.vx, a.y + a.vy, a.z + a.vz);
         mesh.rotateX(this.time * 8);
@@ -1485,6 +1504,9 @@ export class MobRenderer {
     this.fireballMat.dispose();
     this.boltMat.dispose();
     this.spellGeo.dispose();
+    this.skullGeo.dispose();
+    for (const m of this.skullMats) m.dispose();
+    this.skullGlow.dispose();
     this.cubeMat?.dispose();
   }
 }

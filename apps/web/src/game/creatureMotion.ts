@@ -305,6 +305,8 @@ const PATCH: Record<string, Partial<Profile>> = {
   pufferfish: { cadence: [0.5, 2] },
   tadpole: { cadence: [1.5, 5] },
   axolotl: { cadence: [0.6, 2.2], yawSway: 0.2 },
+  crypt_wight: { idle: { shift: 3, look: 2, scan: 1 }, sway: 0.04, lean: 0.1, stride: [1.5, 2.4], theta: 0.6, fall: 'mixed' },
+  wither: { boss: true, drift: 0.05, lean: 0.12, idle: { scan: 3 }, turn: 2.6, fall: 'sink' },
   hollow_king: { boss: true, idle: { scan: 3, shift: 1 }, sway: 0.03, turn: 2.2, fall: 'kneel' },
   aurelion: { boss: true, idle: { scan: 3, shift: 1 }, sway: 0.03, turn: 2.0, fall: 'kneel' },
 };

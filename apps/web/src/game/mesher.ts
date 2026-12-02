@@ -971,7 +971,7 @@ function emitWire(b: Builder, power: number, x: number, y: number, z: number, ar
   if (tall & 8) side(z + 0.02, x + 5 / 16, x + 11 / 16);
 }
 
-const BOXED = new Set(['slab', 'stair', 'door', 'trapdoor', 'ladder', 'fence', 'gate', 'pane', 'table', 'lever', 'button', 'plate', 'lantern', 'chain', 'cocoa', 'cake', 'wall', 'sign', 'chest']);
+const BOXED = new Set(['slab', 'stair', 'door', 'trapdoor', 'ladder', 'fence', 'gate', 'pane', 'table', 'lever', 'button', 'plate', 'lantern', 'chain', 'cocoa', 'cake', 'wall', 'sign', 'chest', 'skull']);
 
 const CAMPFIRE_LOG = { top: tileIndex('log_top'), bottom: tileIndex('log_top'), side: tileIndex('log_side') };
 const CAMPFIRE_FIRE = tileIndex('fire_0');

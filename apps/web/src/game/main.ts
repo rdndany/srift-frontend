@@ -73,6 +73,7 @@ import { bumpUi, showZone, useUi, type CodexView } from '../ui/store';
 import { BeyondClient } from './beyondClient';
 import { CampfireFood } from './campfireFood';
 import { SignBoards } from './signBoards';
+import { BeaconBeams } from './beaconBeams';
 import { Chat } from './chat';
 import { isPlayPath, markEntry, newUid, paramsFor, prettyAddress, realmPath, uidFromPath } from './route';
 import type { ClientSession } from './clientSession';
@@ -640,6 +641,8 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   scene.add(campfireFood.group);
   const signBoards = new SignBoards((x, y, z) => world.getBlock(x, y, z));
   scene.add(signBoards.group);
+  const beaconBeams = new BeaconBeams();
+  scene.add(beaconBeams.group);
   const xpOrbs = new XpOrbRenderer();
   scene.add(xpOrbs.group);
   const bobbers = new BobberRenderer();
@@ -1015,6 +1018,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     breakSelf: () => breakSelf(),
     landEvent: (e) => land.onEvent(e),
     signEdit: (x, y, z, lines) => windows.openSignEdit(x, y, z, lines),
+    beaconView: (view) => windows.openBeacon(view),
   });
 
   const link = local
@@ -1122,6 +1126,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     target: null,
     playerMenu: null,
     signEdit: null,
+    beacon: null,
     trade: null,
     tradeAsk: null,
     duelAsk: null,
@@ -2035,6 +2040,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     const foods = local ? local.blockEntities.foods() : (remote?.campfires ?? []);
     campfireFood.sync(foods.filter((c) => Math.abs(c.x + 0.5 - camera.position.x) <= 64 && Math.abs(c.z + 0.5 - camera.position.z) <= 64));
     signBoards.sync(local ? local.blockEntities.signsNear(camera.position.x, camera.position.z, 48) : (remote?.signs ?? []), camera.position, 48);
+    beaconBeams.sync(local ? local.realm.beaconsAround(camera.position.x, camera.position.z, 140) : (remote?.beacons ?? []), performance.now() / 1000);
     xpOrbs.sync(session.xpOrbs.orbs, camera, eye);
     rodLine.out = session.bobbers.bobbers.some((b) => b.own);
     bobbers.sync(session.bobbers.bobbers, dt, {
@@ -2404,7 +2410,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   let unlockedAt = -1e9;
   const windowOpen = (): boolean => {
     const s = useUi.getState();
-    return chat.isOpen || session.screen !== 'none' || s.giftShopOpen || s.satchelOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || s.land.confirm || s.land.manage;
+    return chat.isOpen || session.screen !== 'none' || s.giftShopOpen || s.satchelOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || !!s.beacon || s.land.confirm || s.land.manage;
   };
   window.addEventListener(
     'blur',
@@ -2538,6 +2544,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     groundNotes.dispose();
     campfireFood.dispose();
     signBoards.dispose();
+    beaconBeams.dispose();
     xpOrbs.dispose();
     bobbers.dispose();
     eatFx.dispose();
@@ -2572,7 +2579,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     atlas.dispose();
     postfx.dispose();
     renderer.dispose();
-    useUi.setState({ api: null, screen: 'none', adventure: false, achBoard: 'realm', online: false, giftShopOpen: false, satchelOpen: false, codex: null, codexOpen: false, beyondNotes: [], questLogOpen: false, partyOpen: false, socialOpen: false, social: null, inspect: null, target: null, mobTarget: null, playerMenu: null, voiceLive: false, voiceOn: false, voiceMuted: [], signEdit: null, trade: null, tradeAsk: null, duelAsk: null, duelCount: null, dueling: false, invTab: 'inventory', mount: { mount: 0, pick: 0, cd: [0, 0] }, cls: null, party: [], partyInvite: null, dialogNpc: null, shopOpen: false, auction: null, stash: null, satchel: null, satchelAt: 0, zone: null, questNotes: [], map: null, mapUp: false, poison: 0, foodSick: 0, potions: [] });
+    useUi.setState({ api: null, screen: 'none', adventure: false, achBoard: 'realm', online: false, giftShopOpen: false, satchelOpen: false, codex: null, codexOpen: false, beyondNotes: [], questLogOpen: false, partyOpen: false, socialOpen: false, social: null, inspect: null, target: null, mobTarget: null, playerMenu: null, voiceLive: false, voiceOn: false, voiceMuted: [], signEdit: null, beacon: null, trade: null, tradeAsk: null, duelAsk: null, duelCount: null, dueling: false, invTab: 'inventory', mount: { mount: 0, pick: 0, cd: [0, 0] }, cls: null, party: [], partyInvite: null, dialogNpc: null, shopOpen: false, auction: null, stash: null, satchel: null, satchelAt: 0, zone: null, questNotes: [], map: null, mapUp: false, poison: 0, foodSick: 0, potions: [] });
     mapData.dispose();
     mapSheet.dispose();
     useUi.getState().quests.loadJSON(null);

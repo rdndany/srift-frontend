@@ -24,6 +24,7 @@ import { TokenSync } from './TokenPurse';
 import { HudScale } from './HudScale';
 import { LandUI } from './LandUI';
 import { SignEditor } from './SignEditor';
+import { BeaconWindow } from './BeaconWindow';
 
 function DeathScreen() {
   const screen = useUi((s) => s.screen);
@@ -135,6 +136,7 @@ export function GameUI() {
       <DuelUI />
       <LandUI />
       <SignEditor />
+      <BeaconWindow />
     </>
   );
 }

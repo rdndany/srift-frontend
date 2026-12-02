@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { QuestLog, type PotionEffect, type AchBoard, type MobKind, type BountyView, type BossView, type RiftView, type DungeonView, type AttrKey, type AuctionCommand, type AuctionView, type StashCommand, type StashView, type ClassView, type Container, type CreativeAmount, type GearRoll, type GearSpec, type ClassId, type StatusView, type MountView, type InspectView, type SocialAction, type SocialView, type SatchelView, type DuelAct, type TradeAct, type TradeView, type Menu, type MenuKind, type PartyAction, type PartyMemberView, type QuestLogJSON, type RecipeBook } from '@solrift/shared';
+import { QuestLog, type PotionEffect, type AchBoard, type MobKind, type BountyView, type BossView, type RiftView, type DungeonView, type AttrKey, type AuctionCommand, type AuctionView, type StashCommand, type StashView, type ClassView, type Container, type CreativeAmount, type GearRoll, type GearSpec, type ClassId, type StatusView, type MountView, type InspectView, type SocialAction, type SocialView, type SatchelView, type BeaconWindowView, type DuelAct, type TradeAct, type TradeView, type Menu, type MenuKind, type PartyAction, type PartyMemberView, type QuestLogJSON, type RecipeBook } from '@solrift/shared';
 import type { LandClaimView, LandDetail, LandPreview, LandPublicConfig, Perms } from '@solrift/shared';
 import type { ItemIcons } from '../game/icons';
 import type { MapData } from '../game/mapData';
@@ -100,6 +100,8 @@ export interface UiApi {
   muteVoice(name: string): void;
   /** Finish writing a sign: its lines are sent to the server, or null leaves it as it was. Either way the editor closes. */
   signDone(lines: string[] | null): void;
+  /** Leave the beacon's window: with a choice it is sent (the server takes the payment), with null it stays as it was. */
+  beaconDone(choice: { primary: string; secondary: string } | null): void;
   /** Use the ability on a button of the ability bar (0..3); the server decides whether it goes off. */
   ability(slot: number): void;
   /** Spend `n` stat points on Strength, Agility, Vitality or Energy, or take them all back. The server counts them. */
@@ -328,6 +330,8 @@ export interface UiState {
   voiceMuted: string[];
   /** The board of a sign being written (its block and the four lines it says now), or null. */
   signEdit: { x: number; y: number; z: number; lines: string[] } | null;
+  /** The window of a beacon that was used (where it is, its layers and what it gives), or null. */
+  beacon: BeaconWindowView | null;
   /** The trade you are in (the table), and who is asking you to trade. */
   trade: TradeView | null;
   tradeAsk: string | null;
@@ -452,6 +456,7 @@ export const useUi = create<UiState>()(() => ({
   voiceOn: false,
   voiceMuted: [],
   signEdit: null,
+  beacon: null,
   trade: null,
   tradeAsk: null,
   duelAsk: null,

@@ -1576,6 +1576,52 @@ PAINTERS.quartz_block = (x, y, r) => {
 BEVELED_TILES.add('quartz_block');
 PAINTERS.quartz_pillar = (x, y, r) => jitter(x % 4 === 3 ? [198, 194, 186] : [234, 230, 222], 3, r);
 
+// ---- the Wither and the Beacon ----
+PAINTERS.soul_sand = (x, y, r) => {
+  // Dark, clotted sand with hollows in it like faces that will not close their mouths.
+  const hollow = ((x * 5 + y * 3) % 11 === 0 || (x * 7 + y * 13) % 17 === 0) && vnoise(x, y, 4, 733) > 0.4;
+  if (hollow) return jitter([40, 30, 28], 5, r);
+  const lump = vnoise(x, y, 3, 734);
+  return jitter(lump > 0.55 ? [96, 76, 66] : [78, 60, 52], 8, r);
+};
+PAINTERS.wight_skull = (x, y, r) => {
+  // Yellowed bone with two black eye sockets and a ragged mouth.
+  const eye = (y >= 5 && y <= 8) && ((x >= 3 && x <= 6) || (x >= 9 && x <= 12));
+  if (eye) return jitter([18, 14, 20], 4, r);
+  if (y === 10 && x >= 7 && x <= 8) return jitter([38, 30, 30], 4, r);
+  if (y >= 11 && y <= 13 && x >= 4 && x <= 11) return x % 2 === 0 ? jitter([40, 34, 34], 4, r) : jitter([206, 198, 170], 8, r);
+  return jitter([204, 194, 160], 9, r);
+};
+/** A block of metal or gems: a plate with a rim, a lit corner and a few bright flecks. */
+const metalBlock = (base: RGB, glint: RGB): Painter => (x, y, r) => {
+  const rim = x === 0 || y === 0 || x === 15 || y === 15;
+  const inner = x === 1 || y === 1 || x === 14 || y === 14;
+  if (rim) return jitter([base[0] * 0.62, base[1] * 0.62, base[2] * 0.62], 4, r);
+  if (inner) return jitter([base[0] * 0.82, base[1] * 0.82, base[2] * 0.82], 4, r);
+  if (x + y < 8) return jitter([Math.min(255, base[0] * 1.12), Math.min(255, base[1] * 1.12), Math.min(255, base[2] * 1.12)], 5, r);
+  if (r() < 0.05) return glint;
+  return jitter(base, 6, r);
+};
+PAINTERS.iron_block = metalBlock([214, 216, 222], [255, 255, 255]);
+PAINTERS.gold_block = metalBlock([246, 208, 60], [255, 250, 190]);
+PAINTERS.diamond_block = metalBlock([96, 226, 214], [226, 255, 250]);
+PAINTERS.emerald_block = metalBlock([52, 196, 96], [190, 255, 200]);
+BEVELED_TILES.add('soul_sand');
+PAINTERS.beacon_top = (x, y, r) => {
+  // Obsidian rim round a pane of ice-blue light.
+  const edge = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
+  if (edge > 6.5) return jitter([30, 20, 50], 6, r);
+  return jitter(edge > 4.5 ? [150, 226, 236] : [214, 252, 255], 6, r);
+};
+PAINTERS.beacon_side = (x, y, r) => {
+  // A glass cage on an obsidian foot with the glow of the star behind it.
+  if (y >= 13 || x === 0 || x === 15 || y === 0) return jitter([30, 20, 50], 6, r);
+  const star = Math.hypot(x - 7.5, y - 6.5);
+  if (star < 2.4) return [255, 255, 255];
+  if (star < 4.8) return jitter([200, 250, 255], 6, r);
+  return jitter([128, 206, 226], 8, r);
+};
+
 // The World Beyond: stones, woods, crystals, corals and glowing plants drawn from their data (beyondTiles.ts).
 Object.assign(PAINTERS, beyondPainters());
 for (const name of beyondBeveledTiles()) BEVELED_TILES.add(name);

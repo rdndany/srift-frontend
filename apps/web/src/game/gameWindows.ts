@@ -1,4 +1,4 @@
-import type { Command, TradeView } from '@solrift/shared';
+import type { BeaconWindowView, Command, TradeView } from '@solrift/shared';
 import { useUi } from '../ui/store';
 import type { Chat } from './chat';
 import type { ClientSession } from './clientSession';
@@ -107,7 +107,7 @@ export function makeWindows(parts: WindowParts) {
   /** Is a window up that needs the mouse (the quest log, party, social, the Shop, the Satchel, trade, a player's menu, a look at a player)? */
   function mouseWindowOpen(): boolean {
     const s = useUi.getState();
-    return s.giftShopOpen || s.satchelOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || s.land.confirm || s.land.manage;
+    return s.giftShopOpen || s.satchelOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || !!s.beacon || s.land.confirm || s.land.manage;
   }
   /** Back to the game after a window closed, when nothing else needs the mouse. */
   function relockIfFree(): void {
@@ -155,6 +155,20 @@ export function makeWindows(parts: WindowParts) {
     relockIfFree();
   }
 
+  /** A beacon was used: its window opens over the game with the mouse back. */
+  function openBeacon(view: BeaconWindowView): void {
+    useUi.setState({ beacon: view });
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  /** The window closes: with a choice it is sent for the beacon (which takes its payment), with null it stays as it was. */
+  function closeBeacon(choice: { primary: string; secondary: string } | null): void {
+    const b = useUi.getState().beacon;
+    if (!b) return;
+    useUi.setState({ beacon: null });
+    if (choice) sendCommand({ t: 'beacon', x: b.x, y: b.y, z: b.z, primary: choice.primary, secondary: choice.secondary });
+    relockIfFree();
+  }
+
   /** A key pressed while one of them is open closes it, or is left alone: true when one is open (the key is then nobody else's). */
   function handleKey(e: KeyboardEvent): boolean {
     // The board of a sign: Escape leaves it as it was (the editor's own fields take the typing, Enter included).
@@ -162,6 +176,14 @@ export function makeWindows(parts: WindowParts) {
       if (e.code === 'Escape') {
         e.preventDefault();
         closeSignEdit(null);
+      }
+      return true;
+    }
+    // A beacon's window: Escape leaves it as it was.
+    if (useUi.getState().beacon) {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        closeBeacon(null);
       }
       return true;
     }
@@ -243,5 +265,5 @@ export function makeWindows(parts: WindowParts) {
     return false;
   }
 
-  return { toggleCodex, toggleQuestLog, togglePartyWindow, toggleSocialWindow, toggleGiftShop, toggleSatchel, mouseWindowOpen, relockIfFree, showTrade, openPlayerMenu, closePlayerMenu, openSignEdit, closeSignEdit, handleKey };
+  return { toggleCodex, toggleQuestLog, togglePartyWindow, toggleSocialWindow, toggleGiftShop, toggleSatchel, mouseWindowOpen, relockIfFree, showTrade, openPlayerMenu, closePlayerMenu, openSignEdit, closeSignEdit, openBeacon, closeBeacon, handleKey };
 }

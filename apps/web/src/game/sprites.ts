@@ -2387,6 +2387,64 @@ function flintSteelGrid(): Cell[] {
   return outline(g);
 }
 
+/** The star the Wither leaves: a four-pointed star of white light with a pale blue edge. */
+function netherStarGrid(): Cell[] {
+  const g = blank();
+  const core: RGB = [255, 255, 255];
+  const mid: RGB = [196, 240, 255];
+  const edge: RGB = [110, 178, 236];
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const dx = Math.abs(x - 7.5);
+      const dy = Math.abs(y - 7.5);
+      // The two long arms and the two short diagonals of the star.
+      const d = Math.min(dx, dy) * 2.6 + Math.max(dx, dy) * 0.5;
+      const diag = Math.abs(dx - dy) < 0.9 && dx < 4.4;
+      if (d <= 2.6 || (diag && dx + dy < 7)) g[y * N + x] = d <= 1.2 ? core : d <= 2.2 || diag ? mid : edge;
+    }
+  }
+  for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) dot(g, x, y, core);
+  return outline(g);
+}
+
+/** The grey, cold dust of a crypt wight: a little heap with a few pale glints. */
+function soulDustGrid(): Cell[] {
+  const g = blank();
+  const c: RGB = [138, 126, 150];
+  fillShape(
+    g,
+    (x, y) => {
+      const dx = (x - 7.5) / 6;
+      const dy = (y - 10) / 3.8;
+      return dx * dx + dy * dy <= 1 + (hashPx(x, y) - 0.5) * 0.3 && y > 7 - (4 - Math.abs(x - 7.5)) * 0.5;
+    },
+    (x, y) => {
+      const v = hashPx(x, y);
+      if (v > 0.86) return [214, 232, 255];
+      return shade(c, v * 30 - 18 - (y > 11 ? 20 : 0));
+    },
+  );
+  return outline(g);
+}
+
+/** The skull of a crypt wight as it is carried: yellowed bone, two black sockets, a row of teeth. */
+function wightSkullGrid(): Cell[] {
+  const g = blank();
+  const bone: RGB = [212, 202, 168];
+  fillShape(
+    g,
+    (x, y) => {
+      const dx = (x - 7.5) / 5.8;
+      const dy = (y - 6.6) / 5.2;
+      return dx * dx + dy * dy <= 1 || (y >= 9 && y <= 13 && x >= 4 && x <= 11);
+    },
+    (x, y) => shade(bone, (hashPx(x, y) - 0.5) * 20 - (x + y > 18 ? 24 : 0)),
+  );
+  for (const [x, y] of [[4, 6], [5, 6], [4, 7], [5, 7], [10, 6], [11, 6], [10, 7], [11, 7], [7, 9], [8, 9]]) dot(g, x, y, [20, 16, 24]);
+  for (let x = 5; x <= 10; x++) dot(g, x, 12, x % 2 === 0 ? [44, 36, 36] : [236, 228, 200]);
+  return outline(g);
+}
+
 function lapisGrid(): Cell[] {
   const g = blank();
   const c: RGB = [38, 70, 176];
@@ -3772,6 +3830,9 @@ const BUILDERS: Record<string, () => Cell[]> = {
   coral_fan_yellow: () => coralFanGrid([232, 196, 64], [255, 236, 140]),
   coral_fan_red: () => coralFanGrid([214, 64, 72], [255, 150, 130]),
   bubble_bloom: bubbleBloomGrid,
+  nether_star: netherStarGrid,
+  soul_dust: soulDustGrid,
+  wight_skull_item: wightSkullGrid,
   diver_helm: divingHelmGrid,
   oxygen: oxygenGrid,
   empty_bottle: () => waterBottleGrid(0, null),

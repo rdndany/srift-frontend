@@ -78,6 +78,7 @@ import {
   type BobberMode,
   mountOfItem,
 } from '@solrift/shared';
+import { BEACON_EFFECTS, type BeaconView } from '@solrift/shared';
 import type { AimTarget, ArrowLike, ClientSession, DropLike, MobLike, VehicleLike, XpOrbLike } from './clientSession';
 
 /** Another player, smoothed for drawing. */
@@ -239,6 +240,8 @@ export class RemoteSession implements ClientSession {
   campfires: { x: number; y: number; z: number; slots: number[] }[] = [];
   /** The writing on the signs near this player, from the latest snapshot that carried the list (it is sent again whenever one changes). */
   signs: { x: number; y: number; z: number; lines: string[] }[] = [];
+  /** The beacons near this player (their layers and the colour of what they give), from the latest snapshot. */
+  beacons: BeaconView[] = [];
   readonly xpOrbs: { orbs: XpOrbLike[] } = { orbs: [] };
   readonly bobbers: { bobbers: BobberDraw[] } = { bobbers: [] };
   vehicles: VehicleLike[] = [];
@@ -1040,6 +1043,10 @@ export class RemoteSession implements ClientSession {
       campfires.push({ x: fires[i], y: fires[i + 1], z: fires[i + 2], slots: [fires[i + 3], fires[i + 4], fires[i + 5], fires[i + 6]] });
     }
     this.campfires = campfires;
+    const lit = s.beacons ?? [];
+    const beacons: BeaconView[] = [];
+    for (let i = 0; i + 4 < lit.length; i += 5) beacons.push({ x: lit[i], y: lit[i + 1], z: lit[i + 2], level: lit[i + 3], fx: BEACON_EFFECTS[lit[i + 4] - 1] ?? '' });
+    this.beacons = beacons;
     if (s.signs) this.signs = s.signs.map((g) => ({ x: g.x, y: g.y, z: g.z, lines: g.l }));
     this.xpOrbs.orbs = (s.orbs ?? []).map((o) => ({ id: o.id, value: o.v, x: o.x, y: o.y, z: o.z, age: o.age, phase: o.phase }));
     this.bobbers.bobbers = (s.bobbers ?? []).map((b) => {

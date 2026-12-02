@@ -1,0 +1,132 @@
+/* The window of a beacon: its layers, a first power and a second, over the game. */
+#beacon-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+}
+#beacon-window {
+  width: min(94vw, 460px);
+  padding: 14px 16px 16px;
+  box-sizing: border-box;
+  font-family: 'Monocraft', 'Courier New', monospace;
+  color: #f1e4c8;
+  background: linear-gradient(#1c2230, #0d1018);
+  border: 2px solid #05070b;
+  box-shadow:
+    inset 0 0 0 2px #4b8aa8,
+    inset 0 0 0 3px #000,
+    0 10px 30px rgba(0, 0, 0, 0.7);
+}
+#beacon-window h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 400;
+  text-align: center;
+  color: #bfeaff;
+  text-shadow: 1px 1px #000;
+}
+#beacon-window h4 {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #ffe9a8;
+  text-shadow: 1px 1px #000;
+}
+#beacon-window .bw-layers {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+#beacon-window .bw-layers b {
+  width: 22px;
+  height: 8px;
+  background: #1a1f2b;
+  border: 1px solid #000;
+  box-shadow: inset 0 0 0 1px #36435a;
+}
+#beacon-window .bw-layers b.on {
+  background: #8fe3ff;
+  box-shadow:
+    inset 0 0 0 1px #d9f6ff,
+    0 0 6px #5bcfff;
+}
+#beacon-window .bw-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#beacon-window .bw-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  color: #f1e4c8;
+  text-shadow: 1px 1px 0 #000;
+  background: linear-gradient(#2a3345, #151b27);
+  border: 2px solid #05070b;
+  box-shadow: inset 0 0 0 1px #46556f;
+}
+#beacon-window .bw-pick i {
+  width: 12px;
+  height: 12px;
+  background: var(--fx);
+  border: 1px solid #000;
+  box-shadow: 0 0 5px var(--fx);
+}
+#beacon-window .bw-pick small {
+  font-size: 10px;
+  color: #8a93a6;
+}
+#beacon-window .bw-pick:hover:not(:disabled) {
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #9fd6ff;
+}
+#beacon-window .bw-pick.on {
+  background: linear-gradient(#23506b, #12293a);
+  box-shadow:
+    inset 0 0 0 1px #8fe3ff,
+    0 0 8px rgba(120, 220, 255, 0.5);
+}
+#beacon-window .bw-pick.locked {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+#beacon-window .bw-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #aab3c4;
+}
+#beacon-window .bw-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+#beacon-window .bw-buttons button {
+  flex: 1;
+  padding: 7px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  color: #f1e4c8;
+  text-shadow: 1px 1px 0 #000;
+  background: linear-gradient(#2a3345, #151b27);
+  border: 2px solid #05070b;
+  box-shadow: inset 0 0 0 1px #46556f;
+}
+#beacon-window .bw-buttons button:hover:not(:disabled) {
+  color: #bfeaff;
+}
+#beacon-window .bw-buttons button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}

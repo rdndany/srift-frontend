@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { BLOCKS, ENCHANTS, I, RIFT_GRADE_DEFS, abilitiesOf, getItem, type LandEvent, type SessionEvent } from '@solrift/shared';
+import { BLOCKS, ENCHANTS, I, RIFT_GRADE_DEFS, abilitiesOf, getItem, type BeaconWindowView, type LandEvent, type SessionEvent } from '@solrift/shared';
 import { bumpUi, pushPickup, pushQuestNote, setParty, setQuests, showBossLine, showZone, useUi } from '../ui/store';
 import type { AbilityFx } from './abilityFx';
 import type { GameAudio } from './audio';
@@ -50,6 +50,7 @@ export interface EventParts {
   landEvent?(e: LandEvent): void;
   /** The writing of a sign opens (the editor over the game; see gameWindows.ts). */
   signEdit?(x: number, y: number, z: number, lines: string[]): void;
+  beaconView?(view: BeaconWindowView): void;
 }
 
 /**
@@ -348,6 +349,9 @@ export function makeEventHandler(parts: EventParts): (events: SessionEvent[]) =>
           break;
         case 'land':
           parts.landEvent?.(e.e);
+          break;
+        case 'beaconView':
+          parts.beaconView?.(e.view);
           break;
         case 'signEdit':
           parts.signEdit?.(e.x, e.y, e.z, e.lines);

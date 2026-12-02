@@ -30,6 +30,8 @@ interface Undead {
 const UNDEAD: Record<string, Undead> = {
   zombie: { skin: [92, 140, 88], dark: [54, 92, 62], shirt: [46, 132, 168], pants: [48, 50, 140], shoe: [62, 48, 42], iris: [196, 206, 110], tooth: [206, 204, 168], blood: [120, 28, 26], hair: [48, 38, 30], seed: 50 },
   husk: { skin: [170, 150, 102], dark: [120, 98, 62], shirt: [152, 120, 82], pants: [114, 94, 66], shoe: [84, 66, 46], iris: [70, 50, 24], tooth: [226, 214, 176], blood: [112, 60, 32], seed: 70 },
+  // The crypt wight of the deep caves: a grey ghoul in black rags, its eyes the colour of a soul.
+  wight: { skin: [86, 98, 112], dark: [38, 46, 62], shirt: [30, 30, 42], pants: [24, 26, 36], shoe: [22, 20, 28], iris: [150, 235, 255], tooth: [206, 208, 214], blood: [54, 44, 92], seed: 110 },
   drowned: { skin: [92, 154, 148], dark: [48, 100, 108], shirt: [52, 112, 128], pants: [44, 68, 112], shoe: [40, 54, 70], iris: [96, 250, 236], tooth: [196, 214, 200], blood: [40, 78, 70], hair: [34, 70, 70], seed: 90 },
 };
 
@@ -400,6 +402,7 @@ export const HOSTILE_SKINS: Record<string, Painter> = {
   ...undeadSkins('zombie', UNDEAD.zombie!),
   ...undeadSkins('husk', UNDEAD.husk!),
   ...undeadSkins('drowned', UNDEAD.drowned!),
+  ...undeadSkins('wight', UNDEAD.wight!),
   ...CREEPER_SKINS,
   ...spiderSkins('spider', SPIDER_LOOKS.spider!),
   ...spiderSkins('cave_spider', SPIDER_LOOKS.cave_spider!),
@@ -407,4 +410,5 @@ export const HOSTILE_SKINS: Record<string, Painter> = {
   ...ENDER_SKINS,
   ...BAT_SKINS,
   glow_cyan: plain([120, 255, 244], 8, 60),
+  glow_soul: plain([150, 235, 255], 8, 61),
 };

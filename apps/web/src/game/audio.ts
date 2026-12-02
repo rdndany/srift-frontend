@@ -1092,6 +1092,22 @@ export class GameAudio {
         else if (action === 'hurt') this.voice('sawtooth', 150 * r, 90, 0.25, 0.3 * v, 500);
         else this.voice('sawtooth', 110 * r, 40, 0.7, 0.32 * v, 400);
         break;
+      case 'crypt_wight':
+        if (action === 'say') this.voice('sawtooth', 70 * r, 55, 1, 0.2 * v, 260, 10);
+        else if (action === 'hurt') this.voice('sawtooth', 120 * r, 70, 0.3, 0.28 * v, 380);
+        else this.voice('sawtooth', 90 * r, 30, 0.9, 0.3 * v, 300);
+        break;
+      case 'wither':
+        // A thin, hollow wail under a low growl: three voices that do not quite agree.
+        if (action === 'say') {
+          this.voice('sawtooth', 130 * r, 90, 1, 0.26 * v, 500, 18);
+          this.voice('triangle', 410 * r, 300, 1, 0.12 * v, 1400, 22);
+        } else if (action === 'hurt') this.voice('sawtooth', 190 * r, 100, 0.35, 0.32 * v, 700, 30);
+        else if (action === 'death') {
+          this.voice('sawtooth', 220 * r, 28, 2.2, 0.4 * v, 600, 25);
+          this.voice('triangle', 520 * r, 60, 2, 0.18 * v, 1800, 30);
+        }
+        break;
       case 'hollow_king':
         // Only the grunt is his here: his voice and his death come with the fight itself (the `bossFx` events).
         if (action === 'hurt') this.bossGrunt(v, this.pan);
