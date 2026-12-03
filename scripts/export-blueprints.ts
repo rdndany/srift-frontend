@@ -4,6 +4,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { captureBlueprint } from '../packages/shared/src/blueprint';
+import { OAK_HAVEN, placeOakHaven } from '../packages/shared/src/oakHaven';
 import { PALE_OAK_STARTER_HOUSE, placePaleOakStarterHouse } from '../packages/shared/src/paleOakStarterHouse';
 import { SIMPLE_PALE_HOUSE, placeSimplePaleOakHouse } from '../packages/shared/src/simplePaleHouse';
 
@@ -20,6 +21,11 @@ const jobs = [
     file: 'paleOakStarterHouse.ts',
     constName: 'PALE_OAK_STARTER_HOUSE_BLUEPRINT',
     data: captureBlueprint('pale_oak_starter_house', 'the pale oak starter house', PALE_OAK_STARTER_HOUSE.height, placePaleOakStarterHouse),
+  },
+  {
+    file: 'oakHaven.ts',
+    constName: 'OAK_HAVEN_BLUEPRINT',
+    data: captureBlueprint('oak_haven', 'Oak Haven', OAK_HAVEN.height, placeOakHaven),
   },
 ];
 

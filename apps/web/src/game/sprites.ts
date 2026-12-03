@@ -3367,6 +3367,17 @@ function chainGrid(): Cell[] {
   return g;
 }
 
+/** A thin pale rod on a small foot: the mesh is a 2-wide rod (cols 7-8) over a 4-wide foot (cols 6-9, bottom row). */
+function endRodGrid(): Cell[] {
+  const g = blank();
+  for (let y = 0; y < N - 1; y++) {
+    dot(g, 7, y, y < 2 ? [255, 250, 232] : [244, 240, 232]);
+    dot(g, 8, y, y < 2 ? [236, 230, 208] : [214, 210, 204]);
+  }
+  for (let x = 6; x <= 9; x++) dot(g, x, N - 1, x < 8 ? [170, 166, 176] : [120, 116, 130]);
+  return g;
+}
+
 function chainItemGrid(): Cell[] {
   const g = blank();
   const iron: RGB = [86, 88, 96];
@@ -3819,6 +3830,7 @@ const BUILDERS: Record<string, () => Cell[]> = {
   soul_lantern_item: () => lanternItemGrid(true),
   chain: chainGrid,
   chain_item: chainItemGrid,
+  end_rod: endRodGrid,
   birch_sapling: () => saplingGrid([112, 168, 76], [212, 210, 200]),
   spruce_sapling: () => saplingGrid([40, 92, 56], [70, 50, 34]),
   bucket: () => bucketGrid(null),

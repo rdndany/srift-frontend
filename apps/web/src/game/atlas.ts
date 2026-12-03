@@ -1789,7 +1789,38 @@ PAINTERS.lectern_top = (x, y, r) => {
   if (x >= 3 && x <= 12 && y >= 3 && y <= 12) return jitter(x === 7 || x === 8 ? [226, 220, 196] : y < 7 ? [236, 230, 210] : [214, 206, 182], 5, r);
   return jitter(LECT_WOOD, 5, r);
 };
-for (const t of ['smoker_top', 'loom_top', 'smithing_table_top', 'stonecutter_top', 'composter_top', 'lectern_top']) BEVELED_TILES.add(t);
+// Oak Haven's workshop wall: a beehive and a fletching table (the end rod is a sprite, see sprites.ts).
+const HIVE_WOOD: RGB = [196, 156, 82];
+PAINTERS.beehive_side = (x, y, r) => {
+  // Horizontal slats with a dark honey slot (the entrance) across the middle of the face.
+  if (y >= 8 && y <= 9 && x >= 2 && x <= 13) return jitter([60, 40, 18], 4, r);
+  if (y === 7 || y === 10) return jitter(shade(HIVE_WOOD, 1.18), 4, r);
+  if (y % 4 === 3) return jitter(shade(HIVE_WOOD, 0.62), 4, r);
+  return jitter(shade(HIVE_WOOD, 0.92 + vnoise(x, y, 3, 840) * 0.2), 5, r);
+};
+PAINTERS.beehive_top = (x, y, r) => {
+  if (edge(x, y)) return jitter(shade(HIVE_WOOD, 0.7), 3, r);
+  return jitter(shade(HIVE_WOOD, y % 4 === 3 ? 0.78 : 1.02), 5, r);
+};
+const FLETCH_WOOD: RGB = [190, 150, 98];
+PAINTERS.fletching_table_side = (x, y, r) => {
+  // Planks above, a rack of shafts with white feathers below, a darker foot.
+  if (y <= 2) return jitter(shade(FLETCH_WOOD, 1.1), 4, r);
+  if (y >= 13) return jitter(shade(FLETCH_WOOD, 0.6), 4, r);
+  if (y >= 5 && y <= 11 && x >= 3 && x <= 12) {
+    if (y === 5 || y === 11 || x === 3 || x === 12) return jitter(shade(FLETCH_WOOD, 0.55), 4, r);
+    if (x % 3 === 1) return jitter([232, 228, 214], 5, r);
+    if (x % 3 === 2) return jitter([120, 86, 48], 4, r);
+    return jitter(shade(FLETCH_WOOD, 0.8), 4, r);
+  }
+  return jitter(shade(FLETCH_WOOD, 0.88 + vnoise(x, y, 3, 841) * 0.2), 5, r);
+};
+PAINTERS.fletching_table_top = (x, y, r) => {
+  if (edge(x, y)) return jitter(shade(FLETCH_WOOD, 0.65), 3, r);
+  if (x >= 4 && x <= 11 && y >= 4 && y <= 11 && (x + y) % 4 === 0) return jitter([232, 228, 214], 5, r);
+  return jitter(shade(FLETCH_WOOD, 0.95 + vnoise(x, y, 3, 842) * 0.2), 5, r);
+};
+for (const t of ['smoker_top', 'loom_top', 'smithing_table_top', 'stonecutter_top', 'composter_top', 'lectern_top', 'beehive_top', 'fletching_table_top']) BEVELED_TILES.add(t);
 
 // The World Beyond: stones, woods, crystals, corals and glowing plants drawn from their data (beyondTiles.ts).
 Object.assign(PAINTERS, beyondPainters());
