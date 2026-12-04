@@ -11,7 +11,7 @@ import { Blocks } from './BlockCube';
 import { HeroLine } from './CampHero';
 import { CampTrips, DailyCard } from './CampTrips';
 import { ClickSparks, Embers, Reveal, useFrontMotion } from './fx';
-import { SCROLL_KEY, goBeyond, goMarket, goToken, goShop, goRanks } from './frontNav';
+import { SCROLL_KEY, goBeyond, goMarket, goToken, goShop, goRanks, goWhitepaper } from './frontNav';
 import { ART } from './homeAssets';
 import { WalletLinks } from './WalletLinks';
 import './home.css';
@@ -158,6 +158,7 @@ export function FarmPage() {
             { label: 'Market', className: 'fp-link-market', onClick: goMarket },
             { label: 'Shop', className: 'fp-link-shop', onClick: goShop },
             { label: 'Token', className: 'fp-link-token', onClick: goToken },
+            { label: 'Whitepaper', className: 'fp-link-wp', onClick: goWhitepaper },
           ]}
         />
       </div>

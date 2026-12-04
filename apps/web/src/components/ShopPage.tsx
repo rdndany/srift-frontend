@@ -9,7 +9,7 @@ import { Blocks } from './BlockCube';
 import { CharacterPreview } from './CharacterPreview';
 import { ClickSparks, Embers, Reveal, useFrontMotion } from './fx';
 import { lobbyUrl } from '../game/route';
-import { SCROLL_KEY, goBeyond, goFarm, goMarket, goToken, goRanks } from './frontNav';
+import { SCROLL_KEY, goBeyond, goFarm, goMarket, goToken, goRanks, goWhitepaper } from './frontNav';
 import { ART } from './homeAssets';
 import { TokenIcon } from './TokenPurse';
 import { useTokenBalance } from './TokenWallet';
@@ -136,6 +136,7 @@ export function ShopPage() {
             { label: 'Market', className: 'fp-link-market', onClick: goMarket },
             { label: 'Shop', className: 'fp-link-shop', current: true, onClick: () => scrollTo('sp-top') },
             { label: 'Token', className: 'fp-link-token', onClick: goToken },
+            { label: 'Whitepaper', className: 'fp-link-wp', onClick: goWhitepaper },
           ]}
         />
       </div>

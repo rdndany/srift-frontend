@@ -9,7 +9,7 @@ import { CharacterPreview } from './CharacterPreview';
 import { ABILITY_GUIDE, ABILITY_KEY_LABELS, GUIDE, LEVEL_GAINS, abilityFacts, bookPrice, itemTitle, num, statRows, unlockSteps } from './classGuide';
 import { ClickSparks, Embers, Reveal, Spot, useFrontMotion } from './fx';
 import { lobbyUrl } from '../game/route';
-import { SCROLL_KEY, goBeyond, goMarket, goToken, goFarm, goShop, goRanks } from './frontNav';
+import { SCROLL_KEY, goBeyond, goMarket, goToken, goFarm, goShop, goRanks, goWhitepaper } from './frontNav';
 import { ART } from './homeAssets';
 import { ItemSprite } from './ItemSprite';
 import type { HomeMode } from './modes';
@@ -144,6 +144,7 @@ export function ClassPage({ id }: { id: ClassId }) {
               { label: 'Market', className: 'fp-link-market', onClick: goMarket },
               { label: 'Shop', className: 'fp-link-shop', onClick: goShop },
               { label: 'Token', className: 'fp-link-token', onClick: goToken },
+              { label: 'Whitepaper', className: 'fp-link-wp', onClick: goWhitepaper },
             ]}
           />
       </div>

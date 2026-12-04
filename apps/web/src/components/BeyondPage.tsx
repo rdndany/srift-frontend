@@ -8,7 +8,7 @@ import { COPY, COUNTS, DEEDS, FAMILIES, PLACES, RARITY_LABEL, REALMS, CAVES, bio
 import { SHOTS, shotUrl, type Shot } from './beyondShots';
 import { ClickSparks, Embers, Reveal, Spot, useFrontMotion } from './fx';
 import { lobbyUrl } from '../game/route';
-import { SCROLL_KEY, goMarket, goToken, goFarm, goShop, goRanks } from './frontNav';
+import { SCROLL_KEY, goMarket, goToken, goFarm, goShop, goRanks, goWhitepaper } from './frontNav';
 import { ART } from './homeAssets';
 import './home.css';
 import './front.css';
@@ -203,6 +203,7 @@ export function BeyondPage() {
               { label: 'Market', className: 'fp-link-market', onClick: goMarket },
               { label: 'Shop', className: 'fp-link-shop', onClick: goShop },
               { label: 'Token', className: 'fp-link-token', onClick: goToken },
+              { label: 'Whitepaper', className: 'fp-link-wp', onClick: goWhitepaper },
             ]}
           />
       </div>

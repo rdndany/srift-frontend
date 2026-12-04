@@ -35,7 +35,7 @@ import { Blocks } from './BlockCube';
 import { ItemPicture } from './CharacterSheet';
 import { ClickSparks, Embers, Reveal, useFrontMotion } from './fx';
 import { lobbyUrl } from '../game/route';
-import { SCROLL_KEY, goBeyond, goToken, goFarm, goShop, goRanks } from './frontNav';
+import { SCROLL_KEY, goBeyond, goToken, goFarm, goShop, goRanks, goWhitepaper } from './frontNav';
 import { ART } from './homeAssets';
 import { Tip } from './ItemView';
 import { CoinIcon } from './ShopUI';
@@ -344,6 +344,7 @@ export function MarketPage() {
               { label: 'Market', className: 'fp-link-market', current: true, onClick: () => scrollTo('mk-top') },
               { label: 'Shop', className: 'fp-link-shop', onClick: goShop },
               { label: 'Token', className: 'fp-link-token', onClick: goToken },
+              { label: 'Whitepaper', className: 'fp-link-wp', onClick: goWhitepaper },
             ]}
           />
       </div>

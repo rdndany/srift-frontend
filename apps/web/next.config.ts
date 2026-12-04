@@ -46,6 +46,7 @@ const config: NextConfig = {
       { source: '/camp', destination: '/farm', permanent: false },
       { source: '/beyond', has: PLAY, destination: `${SITE_ORIGIN}/beyond`, permanent: false },
       { source: '/token', has: PLAY, destination: `${SITE_ORIGIN}/token`, permanent: false },
+      { source: '/whitepaper', has: PLAY, destination: `${SITE_ORIGIN}/whitepaper`, permanent: false },
       { source: '/shop', has: PLAY, destination: `${SITE_ORIGIN}/shop`, permanent: false },
       { source: '/leaderboards', has: PLAY, destination: `${SITE_ORIGIN}/leaderboards`, permanent: false },
       { source: '/classes/:path*', has: PLAY, destination: `${SITE_ORIGIN}/classes/:path*`, permanent: false },

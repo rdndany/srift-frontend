@@ -9,7 +9,7 @@ import { TokenEconomy } from './TokenEconomy';
 import { useToken, type TokenLiveInfo } from '../token/store';
 import { ClickSparks, Embers, Reveal, useFrontMotion } from './fx';
 import { lobbyUrl } from '../game/route';
-import { SCROLL_KEY, goBeyond, goMarket, goFarm, goShop, goRanks } from './frontNav';
+import { SCROLL_KEY, goBeyond, goMarket, goFarm, goShop, goRanks, goWhitepaper } from './frontNav';
 import { ART } from './homeAssets';
 import { CASHOUT, FAIR_PLAY, STAGE_LABEL, TOKEN, earningsFor, roadmapFor, utilitiesFor } from './tokenInfo';
 import './home.css';
@@ -118,6 +118,7 @@ export function TokenPage() {
             { label: 'Market', className: 'fp-link-market', onClick: goMarket },
             { label: 'Shop', className: 'fp-link-shop', onClick: goShop },
             { label: 'Token', className: 'fp-link-token', current: true, onClick: () => scrollTo('tk-top') },
+            { label: 'Whitepaper', className: 'fp-link-wp', onClick: goWhitepaper },
           ]}
         />
       </div>
@@ -169,6 +170,9 @@ export function TokenPage() {
               </button>
               <button className="fp-ghost fp-px" onClick={() => scrollTo('tk-earn')}>
                 <span>How to earn it</span>
+              </button>
+              <button className="fp-ghost fp-px" onClick={goWhitepaper}>
+                <span>Read the whitepaper</span>
               </button>
             </div>
           </div>

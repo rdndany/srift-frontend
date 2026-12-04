@@ -8,7 +8,7 @@ import { COUNTS } from './beyondGuide';
 import { Blocks } from './BlockCube';
 import { ClickSparks, CountUp, Embers, Marquee, Reveal, Spot, useFrontMotion } from './fx';
 import { ItemSprite } from './ItemSprite';
-import { SCROLL_KEY, goBeyond, goMarket, goToken, goFarm, goShop, goRanks } from './frontNav';
+import { SCROLL_KEY, goBeyond, goMarket, goToken, goFarm, goShop, goRanks, goWhitepaper } from './frontNav';
 import { ART, SHOT } from './homeAssets';
 import { MODES, type HomeMode } from './modes';
 import { WayDialog, type Way } from './WayDialog';
@@ -121,6 +121,7 @@ export function Landing({ onEnter }: { onEnter: (way: Way, mode: HomeMode | null
               { label: 'Market', className: 'fp-link-market', onClick: goMarket },
               { label: 'Shop', className: 'fp-link-shop', onClick: goShop },
               { label: 'Token', className: 'fp-link-token', onClick: goToken },
+              { label: 'Whitepaper', className: 'fp-link-wp', onClick: goWhitepaper },
             ]}
           />
       </div>

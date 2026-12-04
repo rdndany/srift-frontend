@@ -28,6 +28,10 @@ export const goFarm = (): void => location.assign(siteUrl(FARM_PATH));
 export const TOKEN_PATH = '/token';
 export const goToken = (): void => location.assign(siteUrl(TOKEN_PATH));
 
+/** The whitepaper: the paper on the game and its token. */
+export const WHITEPAPER_PATH = '/whitepaper';
+export const goWhitepaper = (): void => location.assign(siteUrl(WHITEPAPER_PATH));
+
 /** The Shop (what $SOLRIFT buys: hero slots, stash tabs, keys, outfits) is a page of the website too. */
 export const SHOP_PATH = '/shop';
 export const goShop = (): void => location.assign(siteUrl(SHOP_PATH));

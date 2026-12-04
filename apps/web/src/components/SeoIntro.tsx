@@ -35,6 +35,9 @@ export function SeoIntro() {
               <a href="/token">$SOLRIFT: the token of the realm</a>
             </li>
             <li>
+              <a href="/whitepaper">Whitepaper: the game and the $SOLRIFT token explained</a>
+            </li>
+            <li>
               <a href="/shop">The Shop: spend your $SOLRIFT</a>
             </li>
             <li>

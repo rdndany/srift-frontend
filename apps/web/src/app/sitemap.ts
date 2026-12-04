@@ -20,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...CLASS_IDS.map((id) => page(`/classes/${id}`, 0.7, 'monthly')),
     page('/market', 0.7, 'daily'),
     page('/token', 0.7, 'monthly'),
+    page('/whitepaper', 0.7, 'monthly'),
     page('/shop', 0.6, 'monthly'),
     page('/leaderboards', 0.6, 'daily'),
     page('/farm', 0.5, 'monthly'),

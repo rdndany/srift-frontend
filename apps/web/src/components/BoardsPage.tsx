@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { lobbyUrl } from '../game/route';
 import { SiteNav } from './SiteNav';
 import { ClickSparks, Embers, useFrontMotion } from './fx';
-import { SCROLL_KEY, goBeyond, goFarm, goMarket, goShop, goToken } from './frontNav';
+import { SCROLL_KEY, goBeyond, goFarm, goMarket, goShop, goToken, goWhitepaper } from './frontNav';
 import { ART } from './homeAssets';
 import './home.css';
 import './front.css';
@@ -85,6 +85,7 @@ export function BoardsPage() {
             { label: 'Market', className: 'fp-link-market', onClick: goMarket },
             { label: 'Shop', className: 'fp-link-shop', onClick: goShop },
             { label: 'Token', className: 'fp-link-token', onClick: goToken },
+            { label: 'Whitepaper', className: 'fp-link-wp', onClick: goWhitepaper },
           ]}
         />
       </div>

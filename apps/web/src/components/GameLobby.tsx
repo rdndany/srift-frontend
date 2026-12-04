@@ -54,7 +54,7 @@ import { RealmChat } from './CampChat';
 import { ClassSkills } from './ClassSkills';
 import { statLines } from './ClassPicker';
 import { ClickSparks, Embers, useFrontMotion } from './fx';
-import { FRONT_MENU, SCROLL_KEY, frontUrl, goBeyond, goMarket, goToken, goFarm, goShop, goRanks } from './frontNav';
+import { FRONT_MENU, SCROLL_KEY, frontUrl, goBeyond, goMarket, goToken, goFarm, goShop, goRanks, goWhitepaper } from './frontNav';
 import { HANDOFF_KEYS, siteUrl, whereAmI } from '../game/route';
 import { ART } from './homeAssets';
 import { ItemSprite } from './ItemSprite';
@@ -858,6 +858,7 @@ export function GameLobby({ onEnter }: { onEnter: (target: PlayTarget) => void }
               { label: 'Market', className: 'fp-link-market', onClick: goMarket },
               { label: 'Shop', className: 'fp-link-shop', onClick: goShop },
               { label: 'Token', className: 'fp-link-token', onClick: goToken },
+              { label: 'Whitepaper', className: 'fp-link-wp', onClick: goWhitepaper },
             ]}
           />
       </div>
