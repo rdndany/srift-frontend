@@ -58,6 +58,31 @@ export interface Sample {
   memoryMb: number;
 }
 
+export type LogLevel = 'info' | 'warn';
+export type LogKind = 'status' | 'join' | 'leave' | 'stall' | 'note';
+
+export interface ServerLogLine {
+  n: number;
+  at: number;
+  level: LogLevel;
+  kind: LogKind;
+  text: string;
+}
+
+/** The room, right now, sent with each page of the live log. */
+export interface ServerNow {
+  at: number;
+  players: number;
+  bots: number;
+  connections: number;
+  tickMsAvg: number;
+  tickMsMax: number;
+  overruns: number;
+  memoryMb: number;
+  freeMb: number;
+  uptimeSec: number;
+}
+
 export interface Overview {
   server: {
     version: string;

@@ -500,6 +500,28 @@
   flex: 1;
   min-width: 0;
 }
+.ad-log-tools {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+.ad-log-tools button.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.ad-chat li.warn span {
+  color: #ffb0a0;
+}
+.ad-chat li .kind {
+  min-width: 52px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.ad-chat li.warn .kind {
+  color: #ff8d74;
+}
 
 .ad-modal {
   position: fixed;

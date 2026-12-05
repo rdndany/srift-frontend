@@ -3,16 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '../auth/store';
-import { adminAct, adminGet, type AdminAccount, type AdminAct, type AdminBan, type AdminPlayer, type AuditEntry, type Overview, type Sample, type WebChatLine } from '../admin/api';
+import { adminAct, adminGet, type AdminAccount, type AdminAct, type AdminBan, type AdminPlayer, type AuditEntry, type Overview, type Sample, type ServerLogLine, type ServerNow, type WebChatLine } from '../admin/api';
 import './admin.css';
 
-type Tab = 'overview' | 'players' | 'accounts' | 'bans' | 'chat' | 'audit';
+type Tab = 'overview' | 'players' | 'accounts' | 'bans' | 'chat' | 'log' | 'audit';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'players', label: 'Players' },
   { id: 'accounts', label: 'Characters' },
   { id: 'bans', label: 'Bans' },
   { id: 'chat', label: 'Chat' },
+  { id: 'log', label: 'Server log' },
   { id: 'audit', label: 'Audit log' },
 ];
 
@@ -606,6 +607,96 @@ function ChatTab() {
   );
 }
 
+function LogTab() {
+  const [lines, setLines] = useState<ServerLogLine[]>([]);
+  const [now, setNow] = useState<ServerNow | null>(null);
+  const [off, setOff] = useState('');
+  const [show, setShow] = useState<'all' | 'leave' | 'warn'>('all');
+  const since = useRef(0);
+  const list = useRef<HTMLUListElement>(null);
+  const stick = useRef(true);
+  useEffect(() => {
+    let live = true;
+    const poll = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const r = await adminGet<{ lines: ServerLogLine[]; head: number; now: ServerNow }>(`log?since=${since.current}`);
+      if (!live) return;
+      if (!r.ok) return setOff(r.error);
+      setOff('');
+      setNow(r.body.now);
+      if (r.body.head < since.current) {
+        since.current = 0;
+        setLines([]);
+        return;
+      }
+      since.current = r.body.head;
+      if (r.body.lines.length) setLines((old) => [...old, ...r.body.lines].slice(-400));
+    };
+    void poll();
+    const id = window.setInterval(() => void poll(), 2000);
+    return () => {
+      live = false;
+      window.clearInterval(id);
+    };
+  }, []);
+  useEffect(() => {
+    const el = list.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
+  }, [lines, show]);
+  const shown = lines.filter((l) => (show === 'all' ? true : show === 'leave' ? l.kind === 'leave' : l.level === 'warn'));
+  const kindLabel = (k: ServerLogLine['kind']): string => (k === 'leave' ? 'left' : k === 'status' ? 'server' : k);
+  const tickTone = now && now.tickMsMax >= 1000 ? 'bad' : now && now.tickMsMax >= 200 ? 'warn' : undefined;
+  return (
+    <section className="ad-panel wide">
+      <h2>
+        Server log, live <span className="ad-count">{shown.length}</span>
+      </h2>
+      {off ? <p className="ad-note bad">{off}</p> : null}
+      {now ? (
+        <div className="ad-stats">
+          <Stat label="In the world" value={now.players} sub={`${now.players - now.bots} real, ${now.bots} bots`} />
+          <Stat label="Connections" value={now.connections} />
+          <Stat label="Tick" value={`${Math.round(now.tickMsAvg)} ms`} sub={`worst ${now.tickMsMax >= 1000 ? (now.tickMsMax / 1000).toFixed(1) + ' s' : now.tickMsMax + ' ms'}`} tone={tickTone} />
+          <Stat label="Slow ticks" value={n0(now.overruns)} sub="over the 50 ms budget" tone={now.overruns > 0 ? 'warn' : undefined} />
+          <Stat label="Memory" value={`${now.memoryMb} MB`} sub={`${n0(now.freeMb)} MB free on the machine`} tone={now.memoryMb >= 450 ? 'bad' : now.memoryMb >= 320 ? 'warn' : undefined} />
+          <Stat label="Up" value={span(now.uptimeSec)} />
+        </div>
+      ) : null}
+      <div className="ad-log-tools">
+        {(
+          [
+            ['all', 'All'],
+            ['leave', 'Disconnects'],
+            ['warn', 'Warnings'],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} type="button" className={`ad-btn small${show === id ? ' on' : ''}`} onClick={() => setShow(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <ul
+        className="ad-chat"
+        ref={list}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+        }}
+      >
+        {shown.length === 0 ? <li className="ad-dim">Nothing yet. Joins, disconnects and slow ticks show up here.</li> : null}
+        {shown.map((l) => (
+          <li key={l.n} className={l.level === 'warn' ? 'warn' : ''}>
+            <time>{new Date(l.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time>
+            <b className="kind">{kindLabel(l.kind)}</b>
+            <span>{l.text}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="ad-note">The last 500 events, from this run of the server. A disconnect says why: the player left, the ping went unanswered, or the connection fell too far behind.</p>
+    </section>
+  );
+}
+
 function AuditTab() {
   const { data, error } = usePoll<{ entries: AuditEntry[] }>('audit', 10000);
   if (!data) return <p className="ad-empty">{error || 'Reading the log...'}</p>;
@@ -703,6 +794,7 @@ export function AdminPage() {
       {tab === 'accounts' && <AccountsTab ask={ask} />}
       {tab === 'bans' && <BansTab />}
       {tab === 'chat' && <ChatTab />}
+      {tab === 'log' && <LogTab />}
       {tab === 'audit' && <AuditTab />}
     </>
   );
