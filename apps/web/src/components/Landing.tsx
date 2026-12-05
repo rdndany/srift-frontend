@@ -10,6 +10,7 @@ import { ClickSparks, CountUp, Embers, Marquee, Reveal, Spot, useFrontMotion } f
 import { ItemSprite } from './ItemSprite';
 import { SCROLL_KEY, goBeyond, goMarket, goToken, goFarm, goShop, goRanks, goWhitepaper } from './frontNav';
 import { ART, SHOT } from './homeAssets';
+import { serverUrl, useRealmStatus } from './realmStatus';
 import { MODES, type HomeMode } from './modes';
 import { WayDialog, type Way } from './WayDialog';
 import './front.css';
@@ -63,6 +64,26 @@ function Head({ n, label, blocks, children }: { n: string; label: string; blocks
 }
 
 /** The front page: key art with the logo and the way in, then the game laid out below it. */
+/** How many are in the multiplayer realm right now, under the Play button. Nothing is shown while the server has not answered. */
+function RealmCount() {
+  const { status, players, max } = useRealmStatus(serverUrl);
+  if (status === 'checking') return null;
+  const off = status === 'offline' || players === null;
+  return (
+    <p className={`fp-live${off ? ' off' : ''}`} id="hero-online" data-testid="hero-online">
+      <i aria-hidden="true" />
+      {off ? (
+        'Multiplayer server offline'
+      ) : (
+        <>
+          <b>{players}</b>
+          {max ? ` / ${max}` : ''} online in the multiplayer realm
+        </>
+      )}
+    </p>
+  );
+}
+
 export function Landing({ onEnter }: { onEnter: (way: Way, mode: HomeMode | null) => void }) {
   const root = useRef<HTMLDivElement>(null);
   // Every PLAY button asks first: single player or multiplayer, then (single player) the mode. `false`: not asking; a mode: the badge it came from.
@@ -164,6 +185,7 @@ export function Landing({ onEnter }: { onEnter: (way: Way, mode: HomeMode | null
               <span>Explore</span>
             </button>
           </div>
+          <RealmCount />
           <ul className="fp-badges">
             {MODES.map((m) => (
               <li key={m.id}>

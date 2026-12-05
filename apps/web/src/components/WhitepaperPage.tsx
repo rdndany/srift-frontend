@@ -672,6 +672,14 @@ export function WhitepaperPage() {
                   <h4>Only honest play pays</h4>
                   <p>Nothing is paid in creative mode, in admin mode, or on a server with cheats on. Rewards go only to a signed-in wallet, and only to those who took part in a fight.</p>
                 </Reveal>
+                <Reveal as="li" className="wp-item">
+                  <h4>Server bots</h4>
+                  <p>
+                    The game server runs a few bots, characters that walk about and chat so that a quiet server is not an empty one. They are counted in the
+                    number of players online. They are guests: they have no wallet, earn no $SOLRIFT, win no achievements, never appear on a leaderboard
+                    and cannot trade. They step aside as real players arrive, and asked whether they are bots, they say so.
+                  </p>
+                </Reveal>
               </ul>
             </Chapter>
 

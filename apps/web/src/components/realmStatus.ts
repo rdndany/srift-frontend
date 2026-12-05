@@ -8,13 +8,15 @@ export interface RealmStatus {
   status: 'checking' | 'online' | 'offline';
   /** Players in the realm and how many it takes, once the server has said (its welcome message). */
   players: number | null;
+  /** How many of those are the server's own bots (0 when it says none, or is an older server). */
+  bots: number;
   max: number | null;
 }
 
 /** Whether the game server answers and how full it is: opens a connection, listens for the welcome, closes it again. */
 export function useRealmStatus(url: () => string): RealmStatus {
   const [status, setStatus] = useState<'checking' | 'online' | 'offline'>('checking');
-  const [count, setCount] = useState<{ players: number; max: number | null } | null>(null);
+  const [count, setCount] = useState<{ players: number; bots: number; max: number | null } | null>(null);
   useEffect(() => {
     setStatus('checking');
     setCount(null);
@@ -42,7 +44,7 @@ export function useRealmStatus(url: () => string): RealmStatus {
         try {
           const msg = JSON.parse(String(e.data));
           if (msg.t === 'welcome' && typeof msg.players === 'number') {
-            setCount({ players: msg.players, max: typeof msg.max === 'number' ? msg.max : null });
+            setCount({ players: msg.players, bots: typeof msg.bots === 'number' ? msg.bots : 0, max: typeof msg.max === 'number' ? msg.max : null });
             finish('online');
           }
         } catch {
@@ -63,5 +65,5 @@ export function useRealmStatus(url: () => string): RealmStatus {
       }
     };
   }, [url]);
-  return { status, players: count?.players ?? null, max: count?.max ?? null };
+  return { status, players: count?.players ?? null, bots: count?.bots ?? 0, max: count?.max ?? null };
 }

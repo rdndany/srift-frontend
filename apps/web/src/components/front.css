@@ -2154,3 +2154,52 @@
     padding: 22px;
   }
 }
+
+/* the head count of the multiplayer realm, under the Play button */
+#home .fp .fp-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 18px auto 0;
+  padding: 6px 14px;
+  border: 1px solid rgba(90, 230, 140, 0.4);
+  background: rgba(8, 24, 16, 0.55);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #d9ffe8;
+  backdrop-filter: blur(8px);
+  animation: fp-rise 0.8s 0.25s both cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+#home .fp .fp-live b {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: #7dffb0;
+}
+#home .fp .fp-live i {
+  width: 8px;
+  height: 8px;
+  background: #3cf08f;
+  box-shadow: 0 0 10px rgba(60, 240, 143, 0.9);
+  animation: fp-live-pulse 1.8s ease-in-out infinite;
+}
+#home .fp .fp-live.off {
+  border-color: rgba(255, 150, 120, 0.35);
+  background: rgba(30, 12, 10, 0.5);
+  color: #ffd2c4;
+}
+#home .fp .fp-live.off i {
+  background: #ff7a5c;
+  box-shadow: 0 0 8px rgba(255, 122, 92, 0.8);
+  animation: none;
+}
+@keyframes fp-live-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #home .fp .fp-live i {
+    animation: none;
+  }
+}
