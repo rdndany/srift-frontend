@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useAuth } from '../auth/store';
+import { siteUrl } from '../game/route';
 import { AccountPanel } from './AccountPanel';
 
 /** One entry in the site menu. `current` marks the page the visitor is already on. */
@@ -16,6 +18,8 @@ export interface SiteLink {
  * The site menu. A wide screen keeps the bar of links. A phone or a tablet gets a hamburger that opens the same links in a drawer.
  */
 export function SiteNav({ links }: { links: SiteLink[] }) {
+  const admin = useAuth((s) => s.account?.admin === true);
+  const shown = admin ? [...links, { label: 'Admin', onClick: () => location.assign(siteUrl('/admin')) }] : links;
   const bar = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   const [host, setHost] = useState<Element | null>(null);
@@ -39,7 +43,7 @@ export function SiteNav({ links }: { links: SiteLink[] }) {
     <header className="fp-nav fp-px" ref={bar}>
       <span className="fp-brand-gap" aria-hidden="true" />
       <nav className="site-nav fp-links" aria-label="Menu">
-        {links.map((l) => (
+        {shown.map((l) => (
           <button key={l.label} type="button" className={l.className} aria-current={l.current ? 'page' : undefined} onClick={l.onClick}>
             {l.label}
           </button>
@@ -60,7 +64,7 @@ export function SiteNav({ links }: { links: SiteLink[] }) {
             <button type="button" className="fp-drawer-shade" aria-label="Close the menu" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} />
             <nav id="site-drawer" className="fp-drawer" aria-label="Menu" aria-hidden={!open}>
               <p className="fp-drawer-kicker">Menu</p>
-              {links.map((l) => (
+              {shown.map((l) => (
                 <button key={l.label} type="button" tabIndex={open ? 0 : -1} className={l.className} aria-current={l.current ? 'page' : undefined} onClick={() => go(l.onClick)}>
                   {l.label}
                 </button>

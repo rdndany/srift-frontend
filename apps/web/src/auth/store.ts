@@ -21,6 +21,8 @@ export interface AccountInfo {
   characters: CharacterInfo[];
   /** How many characters a wallet may have. */
   maxCharacters: number;
+  /** This wallet is on the server's admin list. Absent from an older server, which is treated as no. */
+  admin?: boolean;
 }
 
 export interface CharacterInfo {
