@@ -72,43 +72,43 @@ export class TownWheelMeshes {
   private readonly box = new THREE.BoxGeometry(1, 1, 1);
   private readonly wedgeGeos = WHEEL_SLICES.map((_, i) => wedgeGeometry(i));
   private readonly numberTex = new Map<number, THREE.CanvasTexture>();
-  private readonly numberMats = new Map<number, THREE.MeshLambertMaterial>();
+  private readonly numberMats = new Map<number, THREE.MeshBasicMaterial>();
   /** Same digit size for 1 and for 10. The two-digit plane is only wider, not shorter. */
   private readonly digitGeo = new THREE.PlaneGeometry(NUMBER_H * SINGLE_ASPECT, NUMBER_H);
   private readonly digitWideGeo = new THREE.PlaneGeometry(NUMBER_H * WIDE_ASPECT, NUMBER_H);
   private readonly backGeo = new THREE.CircleGeometry(WEDGE_R, 48);
-  private readonly paintMats = new Map<number, THREE.MeshLambertMaterial>();
-  private readonly hubMat = new THREE.MeshLambertMaterial({ map: this.hubTex });
-  private readonly backMat = new THREE.MeshLambertMaterial({ color: 0x1c1612 });
-  private readonly rimMats = [0x3a2c24, 0x5c4032, 0x6e4e38, 0x4a3428, 0x7a5340, 0x2e2420].map((color) => new THREE.MeshLambertMaterial({ color }));
-  private readonly boltMat = new THREE.MeshLambertMaterial({ color: 0xd2cbc0 });
-  private readonly boltDark = new THREE.MeshLambertMaterial({ color: 0xaea49a });
-  private readonly spokeMat = new THREE.MeshLambertMaterial({ color: 0x4e3428 });
-  private readonly nutMat = new THREE.MeshLambertMaterial({ color: 0x6a4c38 });
-  private readonly nutLite = new THREE.MeshLambertMaterial({ color: 0x3a3028 });
-  private readonly redMat = new THREE.MeshLambertMaterial({ color: 0xd24a34 });
-  private readonly redDark = new THREE.MeshLambertMaterial({ color: 0x7a2818 });
-  private readonly mountMat = new THREE.MeshLambertMaterial({ color: 0x6e6a64 });
-  private readonly mountDark = new THREE.MeshLambertMaterial({ color: 0x3e3a36 });
-  /** The sun (or the moon). It does not light the rest of the world. */
-  private readonly key = new THREE.DirectionalLight(0xffffff, 1);
-  private readonly skyFill = new THREE.AmbientLight(0xffffff, 1);
-  private readonly keyTarget = new THREE.Object3D();
+  private readonly paintMats = new Map<number, THREE.MeshBasicMaterial>();
+  private readonly hubMat = new THREE.MeshBasicMaterial({ map: this.hubTex });
+  private readonly backMat = new THREE.MeshBasicMaterial({ color: 0x1c1612 });
+  private readonly rimMats = [0x3a2c24, 0x5c4032, 0x6e4e38, 0x4a3428, 0x7a5340, 0x2e2420].map((color) => new THREE.MeshBasicMaterial({ color }));
+  private readonly boltMat = new THREE.MeshBasicMaterial({ color: 0xd2cbc0 });
+  private readonly boltDark = new THREE.MeshBasicMaterial({ color: 0xaea49a });
+  private readonly spokeMat = new THREE.MeshBasicMaterial({ color: 0x4e3428 });
+  private readonly nutMat = new THREE.MeshBasicMaterial({ color: 0x6a4c38 });
+  private readonly nutLite = new THREE.MeshBasicMaterial({ color: 0x3a3028 });
+  private readonly redMat = new THREE.MeshBasicMaterial({ color: 0xd24a34 });
+  private readonly redDark = new THREE.MeshBasicMaterial({ color: 0x7a2818 });
+  private readonly mountMat = new THREE.MeshBasicMaterial({ color: 0x6e6a64 });
+  private readonly mountDark = new THREE.MeshBasicMaterial({ color: 0x3e3a36 });
+  /** Base colours before the sun, moon or a torch is applied. */
+  private readonly paintBase = new Map<number, THREE.Color>();
+  private readonly rimBase = this.rimMats.map((m) => m.color.clone());
+  private readonly solidBase = new Map<THREE.MeshBasicMaterial, THREE.Color>();
+  private readonly tint = new THREE.Color();
   private env: EntityLight | null = null;
 
   constructor() {
     for (const mult of [1, 2, 3, 5, 10, 20]) {
       const color = PAINT[mult] ?? 0xe5b83e;
-      this.paintMats.set(
-        mult,
-        new THREE.MeshLambertMaterial({ color, map: this.wear }),
-      );
+      this.paintBase.set(mult, new THREE.Color(color));
+      this.paintMats.set(mult, new THREE.MeshBasicMaterial({ color, map: this.wear }));
     }
-    this.key.target = this.keyTarget;
-    this.group.add(this.key, this.skyFill, this.keyTarget);
+    for (const mat of [this.hubMat, this.backMat, this.boltMat, this.boltDark, this.spokeMat, this.nutMat, this.nutLite, this.redMat, this.redDark, this.mountMat, this.mountDark]) {
+      this.solidBase.set(mat, mat.color.clone());
+    }
   }
 
-  /** Lit by the same sun and sky the blocks use. */
+  /** Lit by the same sun, moon, torches and lanterns as the figures and the signs. */
   setEnvironment(env: EntityLight): void {
     this.env = env;
   }
@@ -144,15 +144,39 @@ export class TownWheelMeshes {
       }
     }
     for (const [key, d] of this.drawn) if (!live.has(key)) this.remove(key, d);
-    this.applyLight();
+    this.applyLight(views);
   }
 
-  private applyLight(): void {
+  /**
+   * The wheel has no light of its own. Its colour is the light that reaches it: daylight from the
+   * sun or the moon, and the orange of a torch or a lantern beside it.
+   */
+  private applyLight(views: readonly WheelView[]): void {
     const env = this.env;
-    if (!env) return;
-    this.skyFill.color.copy(env.skyAmbient);
-    this.key.color.copy(env.skySun);
-    this.key.position.copy(env.dir);
+    if (!env || views.length === 0) {
+      this.tint.setScalar(1);
+    } else {
+      // Take the brightest spot any of the wheels stands in (daylight, or a torch beside one).
+      let best = -1;
+      let pick = views[0];
+      for (const v of views) {
+        env.at(v.x + 0.5, v.y + 1, v.z + 0.5, this.tint);
+        const b = this.tint.r + this.tint.g + this.tint.b;
+        if (b > best) {
+          best = b;
+          pick = v;
+        }
+      }
+      env.at(pick.x + 0.5, pick.y + 1, pick.z + 0.5, this.tint);
+    }
+    const L = this.tint;
+    for (const [mult, mat] of this.paintMats) {
+      const base = this.paintBase.get(mult);
+      if (base) mat.color.copy(base).multiply(L);
+    }
+    this.rimMats.forEach((mat, i) => mat.color.copy(this.rimBase[i]).multiply(L));
+    for (const [mat, base] of this.solidBase) mat.color.copy(base).multiply(L);
+    for (const mat of this.numberMats.values()) mat.color.copy(L);
   }
 
   private block(
@@ -310,12 +334,12 @@ export class TownWheelMeshes {
     this.block(group, 0, top + 0.18, 0.08, 0.12, 0.08, 0.1, this.boltDark);
   }
 
-  private numberMaterial(mult: number): THREE.MeshLambertMaterial {
+  private numberMaterial(mult: number): THREE.MeshBasicMaterial {
     const have = this.numberMats.get(mult);
     if (have) return have;
     const tex = digitTexture(mult);
     this.numberTex.set(mult, tex);
-    const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
     this.numberMats.set(mult, mat);
     return mat;
   }
