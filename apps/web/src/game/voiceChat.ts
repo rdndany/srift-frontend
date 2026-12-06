@@ -351,6 +351,8 @@ export class VoiceChat {
         const x = Math.max(-1, Math.min(1, frame[i]));
         pcm[i] = x < 0 ? x * 0x8000 : x * 0x7fff;
       }
+      // A quiet open mic (AFK, or a room with no speech) must not keep filling the wire.
+      if (!frameHasVoice(pcm)) continue;
       this.emit(encodePcm(pcm));
     }
   }

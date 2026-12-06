@@ -181,6 +181,8 @@ export interface RemoteCallbacks {
 
 const MAX_PENDING = 600;
 const MAX_INPUTS_PER_MESSAGE = 8;
+/** Hold short input runs and send them together, so a quiet second stays well under the server's message cap. */
+const INPUT_FLUSH_MS = 50;
 
 export const stackOf = (v: ItemView | null): ItemStack | null => {
   if (!v) return null;
@@ -325,6 +327,9 @@ export class RemoteSession implements ClientSession {
   private seq = 0;
   private acc = 0;
   private pending: NetInput[] = [];
+  /** Inputs waiting to go out as one message (filled batches, or whatever is left after `INPUT_FLUSH_MS`). */
+  private outbound: NetInput[] = [];
+  private outboundSince = 0;
   private world: BlockReader | null = null;
   private edits: number[][] = [];
   private applyEdits: ((blocks: number[]) => void) | null = null;
@@ -524,6 +529,7 @@ export class RemoteSession implements ClientSession {
 
   leave(): void {
     window.clearInterval(this.pingTimer);
+    this.flushInputs(true);
     this.send({ t: 'leave' });
     this.ws.onclose = null;
     this.ws.close();
@@ -583,8 +589,27 @@ export class RemoteSession implements ClientSession {
     // The picture is a little behind the simulation (by less than one step) and moves smoothly between its last two steps.
     this.blend = Math.min(1, this.acc / STEP);
     if (this.pending.length > MAX_PENDING) this.pending.splice(0, this.pending.length - MAX_PENDING);
-    for (let i = 0; i < out.length; i += MAX_INPUTS_PER_MESSAGE) {
-      this.send({ t: 'input', frames: out.slice(i, i + MAX_INPUTS_PER_MESSAGE) });
+    if (out.length) {
+      if (!this.outbound.length) this.outboundSince = performance.now();
+      this.outbound.push(...out);
+      this.flushInputs(false);
+    }
+  }
+
+  /**
+   * Ship waiting inputs. Full batches go at once; a partial batch waits up to `INPUT_FLUSH_MS` so standing still
+   * (or watching the wheel) is a handful of messages a second, not one per simulation step.
+   */
+  private flushInputs(force: boolean): void {
+    const now = performance.now();
+    while (this.outbound.length > 0) {
+      const full = this.outbound.length >= MAX_INPUTS_PER_MESSAGE;
+      const aged = now - this.outboundSince >= INPUT_FLUSH_MS;
+      if (!force && !full && !aged) break;
+      const n = Math.min(MAX_INPUTS_PER_MESSAGE, this.outbound.length);
+      this.send({ t: 'input', frames: this.outbound.splice(0, n) });
+      this.outboundSince = this.outbound.length ? now : 0;
+      if (!force && !full) break;
     }
   }
 
