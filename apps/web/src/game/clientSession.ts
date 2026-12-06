@@ -175,6 +175,8 @@ export interface ClientSession {
     zoneAt(x: number, y: number, z: number): string | null;
   };
   readonly mode: SaveMode;
+  /** Where this player last died, in blocks. The recovery compass points here. Null until the first death. */
+  readonly lastDeath: { x: number; y: number; z: number } | null;
   readonly selected: number;
   readonly screen: SessionScreen;
   readonly flying: boolean;

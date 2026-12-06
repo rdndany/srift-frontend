@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { BLOCKS, ENCHANTS, I, RIFT_GRADE_DEFS, abilitiesOf, getItem, type BeaconWindowView, type LandEvent, type SessionEvent } from '@solrift/shared';
+import { BLOCKS, ENCHANTS, I, RIFT_GRADE_DEFS, abilitiesOf, getItem, type BeaconWindowView, type LandEvent, type SessionEvent, type WheelWindowView } from '@solrift/shared';
 import { bumpUi, pushPickup, pushQuestNote, setParty, setQuests, showBossLine, showZone, useUi } from '../ui/store';
 import type { AbilityFx } from './abilityFx';
 import type { GameAudio } from './audio';
@@ -51,6 +51,7 @@ export interface EventParts {
   /** The writing of a sign opens (the editor over the game; see gameWindows.ts). */
   signEdit?(x: number, y: number, z: number, lines: string[]): void;
   beaconView?(view: BeaconWindowView): void;
+  wheelOpen?(view: WheelWindowView): void;
 }
 
 /**
@@ -301,6 +302,14 @@ export function makeEventHandler(parts: EventParts): (events: SessionEvent[]) =>
         case 'pins':
           parts.setPartyPins(e.party);
           break;
+        case 'totem': {
+          audio.totem();
+          for (let n = 0; n < 16; n++) {
+            const a = (n / 16) * Math.PI * 2;
+            particles.mote(body.x, body.y + 0.9, body.z, Math.cos(a) * 1.6, 1.4 + (n % 3) * 0.35, Math.sin(a) * 1.6, 16, 0.7, 0.07, 1, 0.82, 0.22);
+          }
+          break;
+        }
         case 'died':
           breakSelf();
           if (document.pointerLockElement) document.exitPointerLock();
@@ -353,6 +362,20 @@ export function makeEventHandler(parts: EventParts): (events: SessionEvent[]) =>
         case 'beaconView':
           parts.beaconView?.(e.view);
           break;
+        case 'wheelOpen':
+          parts.wheelOpen?.(e.view);
+          break;
+        case 'wheelSpin': {
+          const open = useUi.getState().wheel;
+          // The spin is announced at the wheel. The panel is a terminal a few blocks away.
+          if (open && Math.abs(open.x - e.x) <= 8 && Math.abs(open.z - e.z) <= 8 && Math.abs(open.y - e.y) <= 2) {
+            useUi.setState({
+              wheelNote: null,
+              wheel: { ...open, spinning: true, wait: 0, history: [e.mult, ...open.history].slice(0, 8) },
+            });
+          }
+          break;
+        }
         case 'signEdit':
           parts.signEdit?.(e.x, e.y, e.z, e.lines);
           break;

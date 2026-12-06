@@ -21,6 +21,37 @@
 #quest-tracker .tracker-quest.ready .tracker-name {
   color: #ffe98a;
 }
+#quest-tracker .tracker-kind {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+/* The story is ember, a side quest stays the old gold, and a class quest is violet. */
+#quest-tracker .tracker-quest.tier-M,
+#quest-tracker .tracker-quest.tier-F {
+  padding-right: 6px;
+  border-right: 3px solid #ff8c32;
+}
+#quest-tracker .tracker-quest.tier-M .tracker-name,
+#quest-tracker .tracker-quest.tier-F .tracker-name,
+#quest-tracker .tracker-quest.tier-M.ready .tracker-name,
+#quest-tracker .tracker-quest.tier-F.ready .tracker-name {
+  color: #ff8c32;
+}
+#quest-tracker .tracker-quest.tier-S {
+  padding-right: 6px;
+  border-right: 3px solid #ffd24a;
+}
+#quest-tracker .tracker-quest.tier-C .tracker-name,
+#quest-tracker .tracker-quest.tier-C.ready .tracker-name {
+  color: #d2b0ff;
+}
+#quest-tracker .tracker-quest.tier-C {
+  padding-right: 6px;
+  border-right: 3px solid #d2b0ff;
+}
 #quest-tracker .tracker-line {
   color: #e8e2d0;
 }

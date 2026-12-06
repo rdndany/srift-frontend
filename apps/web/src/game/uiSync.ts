@@ -91,7 +91,7 @@ export function makeUiSync(session: ClientSession, input: Input, overlay: HTMLEl
       // Menus and the death screen need the mouse back.
       if (shownScreen !== 'none' && document.pointerLockElement) document.exitPointerLock();
       // (The Shop window takes the inventory's place: the pause screen stays down while it is up.)
-      overlay.style.display = input.locked || shownScreen !== 'none' || useUi.getState().giftShopOpen || useUi.getState().satchelOpen ? 'none' : 'flex';
+      overlay.style.display = input.locked || shownScreen !== 'none' || useUi.getState().giftShopOpen || useUi.getState().satchelOpen || !!useUi.getState().wheel ? 'none' : 'flex';
     }
   };
 }

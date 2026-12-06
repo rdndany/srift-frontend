@@ -12,6 +12,11 @@ import { CoinIcon, ShopWindow, XpIcon } from './ShopUI';
 
 const nice = (name: string): string => name.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
+/** What a quest's tier is called, and the order the log and the tracker list them in (the story first). */
+const QUEST_KIND: Record<QuestDef['tier'], string> = { M: 'Main', F: 'Finale', C: 'Class', S: 'Side' };
+const TIER_ORDER: Record<QuestDef['tier'], number> = { M: 0, F: 1, C: 2, S: 3 };
+const byTier = (a: QuestDef, b: QuestDef): number => TIER_ORDER[a.tier] - TIER_ORDER[b.tier] || a.name.localeCompare(b.name);
+
 /** One objective as a quest line: "Zombies slain: 2/4" (a place to walk to has no count). */
 function objectiveText(label: string, now: number, count: number): string {
   return count > 1 ? `${label}: ${now}/${count}` : label;
@@ -111,9 +116,11 @@ function DialogPanel() {
         </div>
         <div className="dialog-body">
           {(shopping ? [] : ready).map((q) => (
-            <section key={q.id} className="dialog-quest q-ready" data-quest={q.id}>
+            <section key={q.id} className={`dialog-quest q-ready tier-${q.tier}`} data-quest={q.id}>
               <h3>
-                <span className="mark">?</span> {q.name}
+                <span className="mark">?</span>
+                <span className="quest-kind">{QUEST_KIND[q.tier]}</span>
+                {q.name}
               </h3>
               <p>{q.complete}</p>
               <Rewards quest={q} />
@@ -123,9 +130,11 @@ function DialogPanel() {
             </section>
           ))}
           {(shopping ? [] : offers).map((q) => (
-            <section key={q.id} className="dialog-quest q-offer" data-quest={q.id}>
+            <section key={q.id} className={`dialog-quest q-offer tier-${q.tier}`} data-quest={q.id}>
               <h3>
-                <span className="mark">!</span> {q.name}
+                <span className="mark">!</span>
+                <span className="quest-kind">{QUEST_KIND[q.tier]}</span>
+                {q.name}
               </h3>
               <p>{q.offer}</p>
               <Objectives quest={q} log={log} plain />
@@ -136,9 +145,11 @@ function DialogPanel() {
             </section>
           ))}
           {(shopping ? [] : waiting).map((q) => (
-            <section key={q.id} className="dialog-quest q-waiting" data-quest={q.id}>
+            <section key={q.id} className={`dialog-quest q-waiting tier-${q.tier}`} data-quest={q.id}>
               <h3>
-                <span className="mark grey">?</span> {q.name}
+                <span className="mark grey">?</span>
+                <span className="quest-kind">{QUEST_KIND[q.tier]}</span>
+                {q.name}
               </h3>
               <p>{q.progress}</p>
               <Objectives quest={q} log={log} />
@@ -212,7 +223,7 @@ function QuestTracker() {
   useUi((s) => s.questsVersion);
   // (A rift is told of everywhere, in any world; the quests only in Adventure.)
   if ((!adventure && !rift) || screen === 'dead' || (adventure && logOpen && !rift)) return null;
-  const active = adventure && !logOpen ? log.activeQuests() : [];
+  const active = adventure && !logOpen ? log.activeQuests().sort(byTier) : [];
   // (The element stays, empty and invisible, so there is always a place for the first quest to appear.)
   return (
     <div id="quest-tracker" data-testid="quest-tracker">
@@ -230,8 +241,11 @@ function QuestTracker() {
       {active.slice(0, 5).map((q) => {
         const ready = log.status(q.id) === 'ready';
         return (
-          <div key={q.id} className={`tracker-quest${ready ? ' ready' : ''}`} data-quest={q.id}>
-            <div className="tracker-name">{q.name}</div>
+          <div key={q.id} className={`tracker-quest tier-${q.tier}${ready ? ' ready' : ''}`} data-quest={q.id}>
+            <div className="tracker-name">
+              <span className="tracker-kind">{QUEST_KIND[q.tier]}</span>
+              {q.name}
+            </div>
             {ready ? (
               <div className="tracker-line done">Ready to turn in: {npcById(q.turnIn)?.name ?? '?'}</div>
             ) : (
@@ -460,11 +474,13 @@ function QuestLogPanel() {
                 </h4>
                 {shown
                   .filter((q) => q.chapter === ch)
+                  .sort(byTier)
                   .map((q) => {
                     const st = log.status(q.id);
                     return (
-                      <button key={q.id} className={`log-entry ${st}${chosen?.id === q.id ? ' sel' : ''}`} onClick={() => setPick(q.id)} data-quest={q.id}>
+                      <button key={q.id} className={`log-entry ${st} tier-${q.tier}${chosen?.id === q.id ? ' sel' : ''}`} onClick={() => setPick(q.id)} data-quest={q.id}>
                         <span className="log-dot">{st === 'done' ? '\u2713' : st === 'ready' ? '?' : '!'}</span>
+                        <span className="log-kind">{QUEST_KIND[q.tier]}</span>
                         <span className="log-entry-name">{q.name}</span>
                       </button>
                     );
@@ -479,7 +495,8 @@ function QuestLogPanel() {
                   <span className={`log-status ${log.status(chosen.id)}`}>
                     {log.status(chosen.id) === 'done' ? 'Completed' : log.status(chosen.id) === 'ready' ? 'Ready to hand in' : 'In progress'}
                   </span>
-                  <h3>{chosen.name}</h3>
+                  <span className={`log-kind tier-${chosen.tier}`}>{QUEST_KIND[chosen.tier]}</span>
+                  <h3 className={`tier-${chosen.tier}`}>{chosen.name}</h3>
                   <div className="log-giver">
                     {log.status(chosen.id) === 'done' ? `Given by ${npcById(chosen.giver)?.name ?? '?'}` : log.status(chosen.id) === 'ready' ? `Hand in to ${npcById(chosen.turnIn)?.name ?? '?'}` : `From ${npcById(chosen.giver)?.name ?? '?'}`}
                   </div>

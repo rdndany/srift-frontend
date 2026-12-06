@@ -100,13 +100,17 @@ function Slot({ index, onHover, ghost, ghostCount, preview, selected, hot, forge
   const repairPick = useUi((s) => s.repairPick);
   const repairOk = repairPick && slot.kind === 'normal' && menu.repairFits(index);
   const repairDim = repairPick && slot.kind === 'normal' && !!stack && !repairOk;
+  // A station with one slot chosen: what can go in the other glows, and the rest of the bags is dimmed, the same way a jewel marks its gear.
+  const marking = !repairPick && !(menu.cursor && jewelKind(menu.cursor.id) !== null) && ((menu instanceof FurnaceMenu && menu.hasFuel()) || (menu instanceof AnvilMenu && menu.hasPartnerHint()) || (menu instanceof EnchantMenu && !menu.item));
+  const fitsOk = marking && ((menu instanceof FurnaceMenu && menu.smeltFits(index)) || (menu instanceof AnvilMenu && menu.partnerFits(index)) || (menu instanceof EnchantMenu && menu.inscribeFits(index)));
+  const fitsDim = marking && (index < PLAYER_SLOTS || menu.isBagRoom(index)) && !!stack && !fitsOk;
   const forging = !!forge && !!stack;
   const kind = stack ? jewelKind(stack.id) : null;
   // What the grid would craft sits in the result slot as a preview: it is made with the button, not taken.
   const isPreview = menu instanceof CraftingMenu && slot.kind === 'result' && !!stack && !menu.hasMade;
   return (
     <div
-      className={`slot ${slot.kind}${selected ? ' selected' : ''}${dim ? ' jewel-dim' : ''}${repairOk ? ' repair-ok' : ''}${repairDim ? ' repair-dim' : ''}${forging ? (forge.core ? ' forge-core' : ' forge-pull') : ''}${isPreview ? ' preview' : ''}`}
+      className={`slot ${slot.kind}${selected ? ' selected' : ''}${dim ? ' jewel-dim' : ''}${repairOk ? ' repair-ok' : ''}${repairDim ? ' repair-dim' : ''}${fitsOk ? ' fits-ok' : ''}${fitsDim ? ' fits-dim' : ''}${forging ? (forge.core ? ' forge-core' : ' forge-pull') : ''}${isPreview ? ' preview' : ''}`}
       style={forging ? ({ '--dx': `${forge.dx}px`, '--dy': `${forge.dy}px`, '--ft': `${forge.time}s` } as CSSProperties) : undefined}
       data-jewel={forging && kind ? kind : undefined}
       data-slot={index}

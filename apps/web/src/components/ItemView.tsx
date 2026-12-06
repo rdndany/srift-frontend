@@ -10,13 +10,13 @@ export const isEnchanted = (stack: ItemStack | null): boolean => !!stack && (!!s
 export function ItemView({ stack }: { stack: ItemStack | null }) {
   const api = useUi((s) => s.api);
   // A compass shows its needle wherever it lies: only these (and nothing else) redraw as it swings.
-  const needle = useUi((s) => (stack?.id === I.COMPASS ? s.compassFrame : -1));
+  const needle = useUi((s) => (stack?.id === I.COMPASS ? s.compassFrame : stack?.id === I.RECOVERY_COMPASS ? s.recoveryFrame : -1));
   if (!stack || !api) return null;
   const item = getItem(stack.id);
   const left = item.durability > 0 ? 1 - stack.damage / item.durability : 1;
   const el = isEnchanted(stack) ? (dominantElement(stack) ?? 'arcane') : null;
   const glow = el ? ({ '--gl': ELEMENTS[el].color } as CSSProperties) : undefined;
-  const src = stack.id === I.COMPASS ? api.icons.compassUrl(needle) : api.icons.url(stack.id);
+  const src = stack.id === I.COMPASS ? api.icons.compassUrl(needle) : stack.id === I.RECOVERY_COMPASS ? api.icons.recoveryUrl(needle) : api.icons.url(stack.id);
   return (
     <>
       {glow && <span className={isHollowKingItem(stack.id) ? 'ench-aura ench-soft' : 'ench-aura'} data-ench-aura style={glow} />}

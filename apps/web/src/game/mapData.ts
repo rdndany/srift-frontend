@@ -158,6 +158,8 @@ export interface MapPin {
   name: string;
   x: number;
   z: number;
+  /** A quest pin: the story is ember, a side quest is gold, a class quest is violet. */
+  tone?: 'main' | 'side' | 'class';
 }
 
 interface Tile {

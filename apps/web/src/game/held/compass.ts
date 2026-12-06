@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMPASS_FRAMES, compassTileName, tileIndex, type ItemDef } from '@solrift/shared';
+import { COMPASS_FRAMES, I, compassTileName, recoveryCompassTileName, tileIndex, type ItemDef } from '@solrift/shared';
 import type { ItemModels } from './models';
 import type { HeldKit, HeldView } from './view';
 
@@ -11,9 +11,11 @@ export class CompassView implements HeldView {
   private frame = 0;
   private readonly frames = new Map<number, THREE.Mesh>();
   private readonly models: ItemModels;
+  private readonly tileName: (frame: number) => string;
 
   constructor(item: ItemDef, kit: HeldKit) {
     this.models = kit.models;
+    this.tileName = item.id === I.RECOVERY_COMPASS ? recoveryCompassTileName : compassTileName;
     this.mesh = kit.models.sprite(item.tile);
     this.frames.set(0, this.mesh);
     this.object.add(this.mesh);
@@ -27,7 +29,7 @@ export class CompassView implements HeldView {
     if (f === this.frame) return;
     let next = this.frames.get(f);
     if (!next) {
-      next = this.models.sprite(tileIndex(compassTileName(f)));
+      next = this.models.sprite(tileIndex(this.tileName(f)));
       this.frames.set(f, next);
     }
     next.position.copy(this.mesh.position);

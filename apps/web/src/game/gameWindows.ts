@@ -1,4 +1,4 @@
-import type { BeaconWindowView, Command, TradeView } from '@solrift/shared';
+import type { BeaconWindowView, Command, TradeView, WheelWindowView } from '@solrift/shared';
 import { useUi } from '../ui/store';
 import type { Chat } from './chat';
 import type { ClientSession } from './clientSession';
@@ -107,7 +107,7 @@ export function makeWindows(parts: WindowParts) {
   /** Is a window up that needs the mouse (the quest log, party, social, the Shop, the Satchel, trade, a player's menu, a look at a player)? */
   function mouseWindowOpen(): boolean {
     const s = useUi.getState();
-    return s.giftShopOpen || s.satchelOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || !!s.beacon || s.land.confirm || s.land.manage;
+    return s.giftShopOpen || s.satchelOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || !!s.beacon || !!s.wheel || s.land.confirm || s.land.manage;
   }
   /** Back to the game after a window closed, when nothing else needs the mouse. */
   function relockIfFree(): void {
@@ -169,6 +169,19 @@ export function makeWindows(parts: WindowParts) {
     relockIfFree();
   }
 
+  /** A wheel terminal was used: the betting panel opens, and the mouse comes back. The wheel stays in the world. */
+  function openWheel(view: WheelWindowView): void {
+    useUi.setState({ wheel: view, wheelNote: null });
+    overlay.style.display = 'none';
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  /** The panel closes. A bet already placed still rides the spin. */
+  function closeWheel(): void {
+    if (!useUi.getState().wheel) return;
+    useUi.setState({ wheel: null, wheelNote: null });
+    relockIfFree();
+  }
+
   /** A key pressed while one of them is open closes it, or is left alone: true when one is open (the key is then nobody else's). */
   function handleKey(e: KeyboardEvent): boolean {
     // The board of a sign: Escape leaves it as it was (the editor's own fields take the typing, Enter included).
@@ -184,6 +197,13 @@ export function makeWindows(parts: WindowParts) {
       if (e.code === 'Escape') {
         e.preventDefault();
         closeBeacon(null);
+      }
+      return true;
+    }
+    if (useUi.getState().wheel) {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        closeWheel();
       }
       return true;
     }
@@ -265,5 +285,5 @@ export function makeWindows(parts: WindowParts) {
     return false;
   }
 
-  return { toggleCodex, toggleQuestLog, togglePartyWindow, toggleSocialWindow, toggleGiftShop, toggleSatchel, mouseWindowOpen, relockIfFree, showTrade, openPlayerMenu, closePlayerMenu, openSignEdit, closeSignEdit, openBeacon, closeBeacon, handleKey };
+  return { toggleCodex, toggleQuestLog, togglePartyWindow, toggleSocialWindow, toggleGiftShop, toggleSatchel, mouseWindowOpen, relockIfFree, showTrade, openPlayerMenu, closePlayerMenu, openSignEdit, closeSignEdit, openBeacon, closeBeacon, openWheel, closeWheel, handleKey };
 }

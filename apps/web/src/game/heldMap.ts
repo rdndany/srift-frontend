@@ -198,8 +198,9 @@ export class MapSheet {
           dx *= reach / dist;
           dy *= reach / dist;
         }
-        if (p.kind === 'offer') this.badge(mid + dx, mid + dy, '!', '#ffd34d', '#4a2a00');
-        else if (p.kind === 'ready') this.badge(mid + dx, mid + dy, '?', '#ffd34d', '#4a2a00');
+        const questInk = p.tone === 'main' ? ['#ff8c32', '#4a2200'] : p.tone === 'class' ? ['#d2b0ff', '#2a1848'] : ['#ffd34d', '#4a2a00'];
+        if (p.kind === 'offer') this.badge(mid + dx, mid + dy, '!', questInk[0], questInk[1]);
+        else if (p.kind === 'ready') this.badge(mid + dx, mid + dy, '?', questInk[0], questInk[1]);
         else if (p.kind === 'waiting') this.badge(mid + dx, mid + dy, '?', '#aeb2bb', '#2b2f38');
         else if (p.kind === 'land') this.house(mid + dx, mid + dy);
         else this.friend(mid + dx, mid + dy);

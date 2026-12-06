@@ -850,7 +850,10 @@ const heartMat = new THREE.MeshBasicMaterial({ color: 0xff5d9e });
 
 /** The mark over a quest giver's head: a quest to give (!), one to hand in (?), one still being done (grey ?). */
 export type QuestMark = 'offer' | 'ready' | 'waiting';
+/** A main quest (and a finale) is ember, a side quest is gold, a class quest is violet. */
+export type QuestTone = 'main' | 'side' | 'class';
 const MARKS: readonly QuestMark[] = ['offer', 'ready', 'waiting'];
+const TONE_FILL: Record<QuestTone, string> = { main: '#ff8c32', side: '#ffd24a', class: '#d2b0ff' };
 
 interface View {
   variant: number;
@@ -883,15 +886,16 @@ const spriteTex = (draw: (ctx: CanvasRenderingContext2D, w: number, h: number) =
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 };
-const markTex = new Map<QuestMark, THREE.CanvasTexture>();
-const markMat = new Map<QuestMark, THREE.SpriteMaterial>();
+const markTex = new Map<string, THREE.CanvasTexture>();
+const markMat = new Map<string, THREE.SpriteMaterial>();
 const plateTex = new Map<number, THREE.CanvasTexture>();
 
-function markMaterial(mark: QuestMark): THREE.SpriteMaterial {
-  let mat = markMat.get(mark);
+function markMaterial(mark: QuestMark, tone: QuestTone = 'side'): THREE.SpriteMaterial {
+  const key = mark === 'waiting' ? 'waiting' : `${mark}:${tone}`;
+  let mat = markMat.get(key);
   if (mat) return mat;
   const glyph = mark === 'offer' ? '!' : '?';
-  const fill = mark === 'waiting' ? '#9aa3ad' : '#ffd24a';
+  const fill = mark === 'waiting' ? '#9aa3ad' : TONE_FILL[tone];
   const tex = spriteTex((ctx, w, h) => {
     ctx.font = 'bold 56px Georgia, serif';
     ctx.textAlign = 'center';
@@ -903,9 +907,9 @@ function markMaterial(mark: QuestMark): THREE.SpriteMaterial {
     ctx.fillStyle = fill;
     ctx.fillText(glyph, w / 2, h / 2 + 3);
   }, 64, 64);
-  markTex.set(mark, tex);
+  markTex.set(key, tex);
   mat = new THREE.SpriteMaterial({ map: tex, transparent: true, toneMapped: false, fog: false });
-  markMat.set(mark, mat);
+  markMat.set(key, mat);
   return mat;
 }
 
@@ -1106,6 +1110,8 @@ export class MobRenderer {
 
   /** What to show over a quest giver (an id of `NPCS`): set by the game from the player's quest log. */
   markerFor: ((npc: string) => QuestMark | null) | null = null;
+  /** Which kind of quest the mark stands for, so a main quest is not drawn in the side-quest gold. */
+  markTone: ((npc: string) => QuestTone | null) | null = null;
 
   /** `fire` draws the Mage's fireballs and arcane bolts; without it they are plain glowing balls. `kit` has the cubes' shape for the wand's bolts. */
   constructor(
@@ -1256,8 +1262,14 @@ export class MobRenderer {
       }
 
       if (v.marks) {
-        const mark = this.markerFor?.(NPCS[m.variant]?.id ?? '') ?? null;
-        for (const k of MARKS) v.marks[k].visible = k === mark;
+        const who = NPCS[m.variant]?.id ?? '';
+        const mark = this.markerFor?.(who) ?? null;
+        const tone = this.markTone?.(who) ?? 'side';
+        for (const k of MARKS) {
+          const show = k === mark;
+          v.marks[k].visible = show;
+          if (show) v.marks[k].material = markMaterial(k, tone);
+        }
         if (mark) v.marks[mark].position.y = MOBS.npc.height + 0.95 + Math.sin(this.time * 3 + m.id) * 0.06;
       }
 

@@ -307,7 +307,9 @@
 
 /* With a jewel in hand, every item it does not work on sits under a dark mask that fades in. */
 .slot.jewel-dim::after,
-.slot.repair-dim::after {
+.slot.repair-dim::after,
+.slot.smelt-dim::after,
+.slot.fits-dim::after {
   content: '';
   position: absolute;
   inset: -2px;
@@ -324,7 +326,9 @@
   }
 }
 /* With a Repair Kit used, the pieces that can be repaired glow warm and slow (the rest are dimmed above). */
-.slot.repair-ok {
+.slot.repair-ok,
+.slot.smelt-ok,
+.slot.fits-ok {
   border-color: rgba(255, 176, 96, 0.95);
   box-shadow: inset 0 0 10px rgba(255, 160, 70, 0.55), 0 0 12px rgba(255, 140, 60, 0.55);
   animation: repair-ok-glow 1.4s ease-in-out infinite;

@@ -35,6 +35,10 @@ const NORMALS: readonly (readonly [number, number, number])[] = [
 export class EntityLight {
   /** The colour of the light out in the open, already scaled by how bright it is. */
   readonly base = new THREE.Color(1, 1, 1);
+  /** Sky fill alone, for a mesh that is lit by a real light and not by its own colour. */
+  readonly skyAmbient = new THREE.Color(0.5, 0.55, 0.7);
+  /** The sun or the moon, same scale as the blocks. */
+  readonly skySun = new THREE.Color(0.5, 0.47, 0.4);
   /** Unit vector towards the sun (or the moon at night). */
   readonly dir = new THREE.Vector3(0, 1, 0);
   /** 0..1: how strongly that light picks out the faces that look at it. */
@@ -61,6 +65,11 @@ export class EntityLight {
     this.base.r += L.fill;
     this.base.g += L.fill;
     this.base.b += L.fill;
+    this.skyAmbient.copy(L.ambient).multiplyScalar(skyAmt);
+    this.skyAmbient.r += L.fill;
+    this.skyAmbient.g += L.fill;
+    this.skyAmbient.b += L.fill;
+    this.skySun.copy(L.sun).multiplyScalar(skyAmt);
     this.dir.copy(sky.lightDir);
     const sun = Math.max(L.sun.r, L.sun.g, L.sun.b);
     this.share = Math.min(1, sun) * (sky.sunHeight > 0 ? 1 : 0.5);

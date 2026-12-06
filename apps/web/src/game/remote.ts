@@ -78,7 +78,7 @@ import {
   type BobberMode,
   mountOfItem,
 } from '@solrift/shared';
-import { BEACON_EFFECTS, type BeaconView } from '@solrift/shared';
+import { BEACON_EFFECTS, unpackWheels, type BeaconView, type WheelView } from '@solrift/shared';
 import type { AimTarget, ArrowLike, ClientSession, DropLike, MobLike, VehicleLike, XpOrbLike } from './clientSession';
 
 /** Another player, smoothed for drawing. */
@@ -242,6 +242,8 @@ export class RemoteSession implements ClientSession {
   signs: { x: number; y: number; z: number; lines: string[] }[] = [];
   /** The beacons near this player (their layers and the colour of what they give), from the latest snapshot. */
   beacons: BeaconView[] = [];
+  /** The town wheels near this player, from the latest snapshot. */
+  wheels: WheelView[] = [];
   readonly xpOrbs: { orbs: XpOrbLike[] } = { orbs: [] };
   readonly bobbers: { bobbers: BobberDraw[] } = { bobbers: [] };
   vehicles: VehicleLike[] = [];
@@ -249,6 +251,8 @@ export class RemoteSession implements ClientSession {
   /** The mount ridden (1 + its place in MOUNTS, 0: none) and the cooldowns of its skills, as the server says. */
   private mountIdx = 0;
   private mountCd: readonly [number, number] = [0, 0];
+  /** Where this player last died, from the server. The recovery compass points here. */
+  lastDeath: { x: number; y: number; z: number } | null = null;
   readonly xp = { level: 0, progress: 0 };
   coins = 0;
   /** Worn armor, mirrored from the inventory screen while it is open. */
@@ -825,6 +829,7 @@ export class RemoteSession implements ClientSession {
     this.boss = y.boss ?? null;
     this.dungeon = y.dungeon ?? null;
     this.rift = y.rift ?? null;
+    this.lastDeath = y.death ? { x: y.death.x, y: y.death.y, z: y.death.z } : null;
     this.applyFx(s);
     this.time = s.time;
     this.weather.kind = s.weather.kind;
@@ -1047,6 +1052,7 @@ export class RemoteSession implements ClientSession {
     const beacons: BeaconView[] = [];
     for (let i = 0; i + 4 < lit.length; i += 5) beacons.push({ x: lit[i], y: lit[i + 1], z: lit[i + 2], level: lit[i + 3], fx: BEACON_EFFECTS[lit[i + 4] - 1] ?? '' });
     this.beacons = beacons;
+    this.wheels = unpackWheels(s.wheels ?? []);
     if (s.signs) this.signs = s.signs.map((g) => ({ x: g.x, y: g.y, z: g.z, lines: g.l }));
     this.xpOrbs.orbs = (s.orbs ?? []).map((o) => ({ id: o.id, value: o.v, x: o.x, y: o.y, z: o.z, age: o.age, phase: o.phase }));
     this.bobbers.bobbers = (s.bobbers ?? []).map((b) => {

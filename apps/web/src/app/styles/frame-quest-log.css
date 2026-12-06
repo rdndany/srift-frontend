@@ -49,6 +49,40 @@
   flex: 1;
   min-width: 0;
 }
+.log-kind {
+  flex: none;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--w-gold);
+}
+.log-entry.tier-M,
+.log-entry.tier-F {
+  box-shadow: inset 3px 0 0 #ff8c32;
+}
+.log-entry.tier-M .log-kind,
+.log-entry.tier-F .log-kind,
+.log-entry.tier-M .log-entry-name,
+.log-entry.tier-F .log-entry-name,
+.log-detail h3.tier-M,
+.log-detail h3.tier-F {
+  color: #ff9a3c;
+}
+.log-entry.tier-S .log-kind {
+  color: #e7c56a;
+}
+.log-entry.tier-C,
+.log-entry.tier-C .log-entry-name,
+.log-detail h3.tier-C {
+  color: #d2b0ff;
+}
+.log-entry.tier-C {
+  box-shadow: inset 3px 0 0 #d2b0ff;
+}
+.log-banner .log-kind {
+  align-self: flex-start;
+  margin-top: 4px;
+}
 /* The mark in front of a quest: "!" in progress, "?" ready to hand in, a tick when done. */
 .log-dot {
   flex: none;

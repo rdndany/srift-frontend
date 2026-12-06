@@ -116,6 +116,19 @@
   color: var(--w-gold-hi);
   text-shadow: 1px 1px 0 #000;
 }
+.dialog-quest .quest-kind {
+  margin: 0 6px 0 2px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.dialog-quest.tier-M h3,
+.dialog-quest.tier-F h3 {
+  color: #ff9a3c;
+}
+.dialog-quest.tier-C h3 {
+  color: #d2b0ff;
+}
 .dialog-quest p,
 .dialog-greeting {
   color: var(--w-text);

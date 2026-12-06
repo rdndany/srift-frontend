@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { QuestLog, type PotionEffect, type AchBoard, type MobKind, type BountyView, type BossView, type RiftView, type DungeonView, type AttrKey, type AuctionCommand, type AuctionView, type StashCommand, type StashView, type ClassView, type Container, type CreativeAmount, type GearRoll, type GearSpec, type ClassId, type StatusView, type MountView, type InspectView, type SocialAction, type SocialView, type SatchelView, type BeaconWindowView, type DuelAct, type TradeAct, type TradeView, type Menu, type MenuKind, type PartyAction, type PartyMemberView, type QuestLogJSON, type RecipeBook } from '@solrift/shared';
+import { QuestLog, type PotionEffect, type AchBoard, type MobKind, type BountyView, type BossView, type RiftView, type DungeonView, type AttrKey, type AuctionCommand, type AuctionView, type StashCommand, type StashView, type ClassView, type Container, type CreativeAmount, type GearRoll, type GearSpec, type ClassId, type StatusView, type MountView, type InspectView, type SocialAction, type SocialView, type SatchelView, type BeaconWindowView, type WheelWindowView, type DuelAct, type TradeAct, type TradeView, type Menu, type MenuKind, type PartyAction, type PartyMemberView, type QuestLogJSON, type RecipeBook } from '@solrift/shared';
 import type { LandClaimView, LandDetail, LandPreview, LandPublicConfig, Perms } from '@solrift/shared';
 import type { ItemIcons } from '../game/icons';
 import type { MapData } from '../game/mapData';
@@ -102,6 +102,10 @@ export interface UiApi {
   signDone(lines: string[] | null): void;
   /** Leave the beacon's window: with a choice it is sent (the server takes the payment), with null it stays as it was. */
   beaconDone(choice: { primary: string; secondary: string } | null): void;
+  /** Put `amount` Auren on `mult` for the next spin of the open wheel. */
+  wheelBet(amount: number, mult: number): void;
+  /** Close the town wheel. */
+  wheelClose(): void;
   /** Use the ability on a button of the ability bar (0..3); the server decides whether it goes off. */
   ability(slot: number): void;
   /** Spend `n` stat points on Strength, Agility, Vitality or Energy, or take them all back. The server counts them. */
@@ -332,6 +336,9 @@ export interface UiState {
   signEdit: { x: number; y: number; z: number; lines: string[] } | null;
   /** The window of a beacon that was used (where it is, its layers and what it gives), or null. */
   beacon: BeaconWindowView | null;
+  /** The wheel terminal that is open, and a line about the spin that just finished. */
+  wheel: WheelWindowView | null;
+  wheelNote: string | null;
   /** The trade you are in (the table), and who is asking you to trade. */
   trade: TradeView | null;
   tradeAsk: string | null;
@@ -382,6 +389,8 @@ export interface UiState {
   hasMap: boolean;
   /** Which picture of the compass the needle is at now (0..COMPASS_FRAMES - 1, clockwise from straight up); the bar and the bags draw their compasses with it. */
   compassFrame: number;
+  /** Which picture of the recovery compass the needle is at (0..COMPASS_FRAMES - 1). It spins until a death is remembered. */
+  recoveryFrame: number;
   /** Where the compass in the hotbar or the off hand says you are: block coordinates and the way you face. Null when no compass is at hand. */
   compassReading: { x: number; y: number; z: number; face: string; marks: { name: string; dist: number; dir: string }[] } | null;
   /** The day on the island (0 in every other world), so the compass knows what the sea has shown. */
@@ -457,6 +466,8 @@ export const useUi = create<UiState>()(() => ({
   voiceMuted: [],
   signEdit: null,
   beacon: null,
+  wheel: null,
+  wheelNote: null,
   trade: null,
   tradeAsk: null,
   duelAsk: null,
@@ -482,6 +493,7 @@ export const useUi = create<UiState>()(() => ({
   map: null,
   hasMap: true,
   compassFrame: 0,
+  recoveryFrame: 0,
   compassReading: null,
   isleDay: 0,
   mapUp: false,

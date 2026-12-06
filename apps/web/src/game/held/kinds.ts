@@ -21,7 +21,7 @@ function builderFor(item: ItemDef, own: { lantern: HeldBuilder; aim: Record<numb
   if (item.use === 'fishing_rod') return rodView;
   if (own.aim[item.id]) return own.aim[item.id];
   if (item.id === I.ORB) return orbView;
-  if (item.id === I.COMPASS) return (i, kit) => new CompassView(i, kit);
+  if (item.id === I.COMPASS || item.id === I.RECOVERY_COMPASS) return (i, kit) => new CompassView(i, kit);
   if (item.id === I.LAND_SURVEYOR) return (i, kit) => new SurveyorView(i, kit);
   if (item.shield) return shieldView;
   if (item.block === B.TORCH) return torchView;

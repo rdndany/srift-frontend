@@ -25,6 +25,7 @@ import { HudScale } from './HudScale';
 import { LandUI } from './LandUI';
 import { SignEditor } from './SignEditor';
 import { BeaconWindow } from './BeaconWindow';
+import { WheelWindow } from './WheelWindow';
 
 function DeathScreen() {
   const screen = useUi((s) => s.screen);
@@ -137,6 +138,7 @@ export function GameUI() {
       <LandUI />
       <SignEditor />
       <BeaconWindow />
+      <WheelWindow />
     </>
   );
 }

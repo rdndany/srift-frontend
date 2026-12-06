@@ -76,6 +76,7 @@ import { BeyondClient } from './beyondClient';
 import { CampfireFood } from './campfireFood';
 import { SignBoards } from './signBoards';
 import { BeaconBeams } from './beaconBeams';
+import { TownWheelMeshes } from './townWheels';
 import { Chat } from './chat';
 import { isPlayPath, markEntry, newUid, paramsFor, prettyAddress, realmPath, uidFromPath } from './route';
 import type { ClientSession } from './clientSession';
@@ -655,6 +656,8 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   scene.add(signBoards.group);
   const beaconBeams = new BeaconBeams();
   scene.add(beaconBeams.group);
+  const townWheels = new TownWheelMeshes();
+  scene.add(townWheels.group);
   const xpOrbs = new XpOrbRenderer();
   scene.add(xpOrbs.group);
   const bobbers = new BobberRenderer();
@@ -907,7 +910,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
       for (const n of NPCS) {
         if (n.dungeon) continue; // (a dungeon's person is in a map of its own)
         const kind = log.markerFor(n.id);
-        if (kind && near(n.x, n.z, 400)) pins.push({ kind, name: n.name, x: n.x, z: n.z });
+        if (kind && near(n.x, n.z, 400)) pins.push({ kind, name: n.name, x: n.x, z: n.z, tone: log.markTone(n.id) ?? 'side' });
       }
     }
     for (const p of mapPartyPins) if (near(p.x, p.z, 3000)) pins.push({ kind: 'party', name: p.name, x: p.x, z: p.z });
@@ -936,7 +939,8 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   vehicleRenderer.setWater((x, y, z) => isWaterBlock(world.getBlock(Math.floor(x), Math.floor(y), Math.floor(z))));
   scene.add(vehicleRenderer.group);
   // Everything that walks, rides or rolls casts a shadow on the ground (?noentshadows turns it off).
-  if (!params.has('noentshadows')) shadows?.setCasters(players.group, selfView.group, mobRenderer.group, vehicleRenderer.group);
+  townWheels.setEnvironment(entityLight);
+  if (!params.has('noentshadows')) shadows?.setCasters(players.group, selfView.group, mobRenderer.group, vehicleRenderer.group, townWheels.group);
 
   const input = new Input(canvas, signal);
 
@@ -1031,6 +1035,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     landEvent: (e) => land.onEvent(e),
     signEdit: (x, y, z, lines) => windows.openSignEdit(x, y, z, lines),
     beaconView: (view) => windows.openBeacon(view),
+    wheelOpen: (view) => windows.openWheel(view),
   });
 
   const link = local
@@ -1094,6 +1099,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     sendCommand({ t: 'inventory' });
   }
   mobRenderer.markerFor = KIND === 'adventure' ? (npc) => useUi.getState().quests.markerFor(npc) : null;
+  mobRenderer.markTone = KIND === 'adventure' ? (npc) => useUi.getState().quests.markTone(npc) : null;
 
   // The World Beyond: its atmosphere, the specks in the air, and the Codex of what the traveller has found.
   let noteKey = 0;
@@ -1139,6 +1145,8 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     playerMenu: null,
     signEdit: null,
     beacon: null,
+    wheel: null,
+    wheelNote: null,
     trade: null,
     tradeAsk: null,
     duelAsk: null,
@@ -1427,20 +1435,22 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   function buildFrame(dt: number, cam: { x: number; y: number; z: number } | null = null): InputFrame {
     const round = (v: number): number => Math.round(v * 100) / 100;
     const idle = selfView.idleShow();
+    // The wheel panel gives the mouse back, but the town keeps moving so the wheel can spin while you watch it.
+    const atWheel = !!useUi.getState().wheel;
     return {
       t: 'frame',
       dt,
-      locked: input.locked,
+      locked: input.locked || atWheel,
       yaw: input.yaw,
       pitch: input.pitch,
       ...(cam ? { cam: [round(cam.x), round(cam.y), round(cam.z)] as [number, number, number] } : {}),
-      forward: (input.isDown('KeyW') ? 1 : 0) - (input.isDown('KeyS') ? 1 : 0),
-      strafe: (input.isDown('KeyD') ? 1 : 0) - (input.isDown('KeyA') ? 1 : 0),
-      jump: input.isDown('Space'),
-      sprint: keys.sprinting || input.mod('ctrl'),
-      sneak: input.mod('shift'),
-      left: input.leftDown,
-      right: input.rightDown,
+      forward: atWheel ? 0 : (input.isDown('KeyW') ? 1 : 0) - (input.isDown('KeyS') ? 1 : 0),
+      strafe: atWheel ? 0 : (input.isDown('KeyD') ? 1 : 0) - (input.isDown('KeyA') ? 1 : 0),
+      jump: !atWheel && input.isDown('Space'),
+      sprint: !atWheel && (keys.sprinting || input.mod('ctrl')),
+      sneak: !atWheel && input.mod('shift'),
+      left: !atWheel && input.leftDown,
+      right: !atWheel && input.rightDown,
       ...(idle.kind === 1 || idle.kind === 2 || idle.kind === 3 ? { il: idle.kind as 1 | 2 | 3, ic: round(Math.min(600, idle.clock)) } : {}),
     };
   }
@@ -2053,6 +2063,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     campfireFood.sync(foods.filter((c) => Math.abs(c.x + 0.5 - camera.position.x) <= 64 && Math.abs(c.z + 0.5 - camera.position.z) <= 64));
     signBoards.sync(local ? local.blockEntities.signsNear(camera.position.x, camera.position.z, 48) : (remote?.signs ?? []), camera.position, 48);
     beaconBeams.sync(local ? local.realm.beaconsAround(camera.position.x, camera.position.z, 140) : (remote?.beacons ?? []), performance.now() / 1000);
+    townWheels.sync(local ? local.realm.wheels.views(Date.now()) : (remote?.wheels ?? []));
     xpOrbs.sync(session.xpOrbs.orbs, camera, eye);
     rodLine.out = session.bobbers.bobbers.some((b) => b.own);
     bobbers.sync(session.bobbers.bobbers, dt, {
@@ -2422,7 +2433,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   let unlockedAt = -1e9;
   const windowOpen = (): boolean => {
     const s = useUi.getState();
-    return chat.isOpen || session.screen !== 'none' || s.giftShopOpen || s.satchelOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || !!s.beacon || s.land.confirm || s.land.manage;
+    return chat.isOpen || session.screen !== 'none' || s.giftShopOpen || s.satchelOpen || s.codexOpen || s.questLogOpen || s.partyOpen || s.socialOpen || !!s.trade || !!s.playerMenu || !!s.inspect || !!s.signEdit || !!s.beacon || !!s.wheel || s.land.confirm || s.land.manage;
   };
   window.addEventListener(
     'blur',
@@ -2591,7 +2602,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     atlas.dispose();
     postfx.dispose();
     renderer.dispose();
-    useUi.setState({ api: null, screen: 'none', adventure: false, achBoard: 'realm', online: false, giftShopOpen: false, satchelOpen: false, codex: null, codexOpen: false, beyondNotes: [], questLogOpen: false, partyOpen: false, socialOpen: false, social: null, inspect: null, target: null, mobTarget: null, playerMenu: null, voiceLive: false, voiceOn: false, voiceMuted: [], signEdit: null, beacon: null, trade: null, tradeAsk: null, duelAsk: null, duelCount: null, dueling: false, invTab: 'inventory', mount: { mount: 0, pick: 0, cd: [0, 0] }, cls: null, party: [], partyInvite: null, dialogNpc: null, shopOpen: false, auction: null, stash: null, satchel: null, satchelAt: 0, zone: null, questNotes: [], map: null, mapUp: false, poison: 0, foodSick: 0, potions: [] });
+    useUi.setState({ api: null, screen: 'none', adventure: false, achBoard: 'realm', online: false, giftShopOpen: false, satchelOpen: false, codex: null, codexOpen: false, beyondNotes: [], questLogOpen: false, partyOpen: false, socialOpen: false, social: null, inspect: null, target: null, mobTarget: null, playerMenu: null, voiceLive: false, voiceOn: false, voiceMuted: [], signEdit: null, beacon: null, wheel: null, wheelNote: null, trade: null, tradeAsk: null, duelAsk: null, duelCount: null, dueling: false, invTab: 'inventory', mount: { mount: 0, pick: 0, cd: [0, 0] }, cls: null, party: [], partyInvite: null, dialogNpc: null, shopOpen: false, auction: null, stash: null, satchel: null, satchelAt: 0, zone: null, questNotes: [], map: null, mapUp: false, poison: 0, foodSick: 0, potions: [] });
     mapData.dispose();
     mapSheet.dispose();
     useUi.getState().quests.loadJSON(null);

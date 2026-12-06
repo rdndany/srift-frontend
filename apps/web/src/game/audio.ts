@@ -838,6 +838,13 @@ export class GameAudio {
     this.glitter(2093, 6, 0.042, 0.56, 0.055, 2);
   }
 
+  /** A Totem of Undying spends itself: a low gold pulse, then a short rising chime. */
+  totem(): void {
+    this.fmBell(196, 0.12, 1.2, 0, 1.4, 2, 0.45);
+    [392, 523, 784].forEach((hz, i) => this.fmBell(hz, 0.14 - i * 0.02, 1.6, 0.08 + i * 0.07, 2.2, 2.4, 0.6));
+    this.glitter(1568, 5, 0.04, 0.3, 0.05, 2);
+  }
+
   /** What was crafted is ready: a soft, bright ding with a few sparkles after it. */
   crafted(): void {
     this.fmBell(1319, 0.18, 0.9, 0, 3.5, 3.5, 0.5);

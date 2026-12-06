@@ -1,4 +1,4 @@
-import { ATLAS_COLS, BLOCKS, TILE_PX, allItems, compassTileName, getItem, tileIndex } from '@solrift/shared';
+import { ATLAS_COLS, BLOCKS, TILE_PX, allItems, compassTileName, getItem, recoveryCompassTileName, tileIndex } from '@solrift/shared';
 
 /** Isometric block icon (or flat sprite for items), cached per item id. */
 export class ItemIcons {
@@ -85,16 +85,27 @@ export class ItemIcons {
 
   /** The compass with its needle at one of its pictures (see `compassTileName`). */
   compassUrl(frame: number): string {
-    let u = this.compassUrls.get(frame);
+    return this.framedUrl(this.compassUrls, compassTileName, frame);
+  }
+
+  private recoveryUrls = new Map<number, string>();
+
+  /** The recovery compass with its needle at one of its pictures (see `recoveryCompassTileName`). */
+  recoveryUrl(frame: number): string {
+    return this.framedUrl(this.recoveryUrls, recoveryCompassTileName, frame);
+  }
+
+  private framedUrl(cache: Map<number, string>, nameOf: (frame: number) => string, frame: number): string {
+    let u = cache.get(frame);
     if (!u) {
       const c = document.createElement('canvas');
       c.width = 48;
       c.height = 48;
       const ctx = c.getContext('2d')!;
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(this.tile(tileIndex(compassTileName(frame))), 0, 0, 48, 48);
+      ctx.drawImage(this.tile(tileIndex(nameOf(frame))), 0, 0, 48, 48);
       u = c.toDataURL();
-      this.compassUrls.set(frame, u);
+      cache.set(frame, u);
     }
     return u;
   }

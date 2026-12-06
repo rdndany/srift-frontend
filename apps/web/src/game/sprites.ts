@@ -869,10 +869,13 @@ function emberstoneGrid(): Cell[] {
  * needle (red tip, dark tail) is turned `frame` steps clockwise from straight up, so a hand holding it shows which way the
  * linked block lies compared with where you look.
  */
-function compassGrid(frame: number): Cell[] {
+function compassGrid(frame: number, ink?: { case: RGB; face: RGB; tip: RGB; mark: RGB }): Cell[] {
   const g = blank();
-  const brass: RGB = [214, 170, 66];
-  const face: RGB = [236, 230, 208];
+  const brass: RGB = ink?.case ?? [214, 170, 66];
+  const face: RGB = ink?.face ?? [236, 230, 208];
+  const tipHi: RGB = ink?.tip ?? [236, 70, 60];
+  const tip: RGB = ink ? shade(ink.tip, -36) : [196, 36, 34];
+  const mark: RGB = ink?.mark ?? [74, 50, 24];
   fillShape(
     g,
     (x, y) => {
@@ -891,8 +894,8 @@ function compassGrid(frame: number): Cell[] {
   // The ring on top.
   for (const [x, y] of [[7, 1], [8, 1], [6, 2], [9, 2]]) g[y * N + x] = shade(brass, y === 1 ? 10 : -14);
   // A mark at the top of the rim: that is straight ahead of whoever holds it.
-  g[4 * N + 7] = [74, 50, 24];
-  g[4 * N + 8] = [74, 50, 24];
+  g[4 * N + 7] = mark;
+  g[4 * N + 8] = mark;
   // The needle, a long thin diamond around the pivot.
   const a = (frame / COMPASS_FRAMES) * Math.PI * 2;
   const ux = Math.sin(a);
@@ -907,13 +910,18 @@ function compassGrid(frame: number): Cell[] {
       const w = Math.abs(-dx * uy + dy * ux);
       const half = t >= 0 ? 1.15 * (1 - t / TIP) + 0.2 : 1.05 * (1 + t / TAIL) + 0.2;
       if (t > TIP || t < -TAIL || w > half) continue;
-      g[y * N + x] = t >= 0 ? (w < 0.5 && t > 1 ? [236, 70, 60] : [196, 36, 34]) : w < 0.5 && t < -1 ? [92, 88, 100] : [54, 50, 60];
+      g[y * N + x] = t >= 0 ? (w < 0.5 && t > 1 ? tipHi : tip) : w < 0.5 && t < -1 ? [92, 88, 100] : [54, 50, 60];
     }
   }
   // The pivot.
   g[9 * N + 7] = [252, 244, 214];
   g[9 * N + 8] = [214, 196, 150];
   return outline(g);
+}
+
+/** The recovery compass: the same case, in dark iron, with a green needle that points to where you last died. */
+function recoveryCompassGrid(frame: number): Cell[] {
+  return compassGrid(frame, { case: [78, 92, 108], face: [210, 226, 230], tip: [72, 220, 150], mark: [20, 28, 36] });
 }
 
 /**
@@ -2384,6 +2392,29 @@ function flintSteelGrid(): Cell[] {
   dot(g, 8, 6, [255, 214, 80]);
   dot(g, 9, 7, [255, 150, 40]);
   dot(g, 7, 7, [255, 240, 160]);
+  return outline(g);
+}
+
+/** A small gold figure with green eyes. Held in either hand, it spends itself to stop one death. */
+function totemGrid(): Cell[] {
+  const g = blank();
+  const gold: RGB = [236, 184, 48];
+  const dark: RGB = [168, 112, 28];
+  const light: RGB = [255, 232, 140];
+  const eye: RGB = [64, 214, 96];
+  for (let y = 2; y <= 6; y++) for (let x = 6; x <= 9; x++) dot(g, x, y, y === 2 || x === 6 ? dark : gold);
+  dot(g, 7, 4, eye);
+  dot(g, 8, 4, eye);
+  dot(g, 7, 3, light);
+  for (let y = 7; y <= 12; y++) for (let x = 6; x <= 9; x++) dot(g, x, y, x === 6 || x === 9 ? dark : gold);
+  for (let y = 6; y <= 10; y++) {
+    dot(g, 5, y, gold);
+    dot(g, 10, y, gold);
+  }
+  dot(g, 4, 6, light);
+  dot(g, 11, 6, light);
+  for (let x = 5; x <= 10; x++) dot(g, x, 13, dark);
+  for (let x = 4; x <= 11; x++) dot(g, x, 14, x === 4 || x === 11 ? dark : gold);
   return outline(g);
 }
 
@@ -3873,6 +3904,7 @@ const BUILDERS: Record<string, () => Cell[]> = {
   coral_fan_red: () => coralFanGrid([214, 64, 72], [255, 150, 130]),
   bubble_bloom: bubbleBloomGrid,
   nether_star: netherStarGrid,
+  totem_of_undying: totemGrid,
   soul_dust: soulDustGrid,
   wight_skull_item: wightSkullGrid,
   cauldron_item: cauldronItemGrid,
@@ -4052,6 +4084,8 @@ const BUILDERS: Record<string, () => Cell[]> = {
   cooked_meat: () => meatGrid(true),
 };
 for (let f = 1; f < COMPASS_FRAMES; f++) BUILDERS[`compass_${f}`] = () => compassGrid(f);
+BUILDERS.recovery_compass = () => recoveryCompassGrid(0);
+for (let f = 1; f < COMPASS_FRAMES; f++) BUILDERS[`recovery_compass_${f}`] = () => recoveryCompassGrid(f);
 DYE_NAMES.forEach((n, i) => {
   if (i === BED_RED) return;
   const c = DYE_RGB[i];

@@ -36,7 +36,7 @@ export interface UiApiParts {
 /** What the page's windows and buttons can ask of the game: nearly all of it is a command sent the same way a key press is. */
 export function makeUiApi(parts: UiApiParts): UiApi {
   const { session, remote, input, chat, icons, store, guest, voice, sendCommand, openSpellbook } = parts;
-  const { toggleCodex, toggleQuestLog, togglePartyWindow, toggleSocialWindow, toggleGiftShop, toggleSatchel, openPlayerMenu, closePlayerMenu, closeSignEdit, closeBeacon } = parts.windows;
+  const { toggleCodex, toggleQuestLog, togglePartyWindow, toggleSocialWindow, toggleGiftShop, toggleSatchel, openPlayerMenu, closePlayerMenu, closeSignEdit, closeBeacon, closeWheel } = parts.windows;
   const recipeBook = parts.recipes.book;
   /** The latest microphone request. An older one (the key was let go while the browser was still asking) does not write over it. */
   let voiceReq = 0;
@@ -122,6 +122,12 @@ export function makeUiApi(parts: UiApiParts): UiApi {
     },
     signDone: (lines) => closeSignEdit(lines),
     beaconDone: (choice) => closeBeacon(choice),
+    wheelBet(amount, mult) {
+      const w = useUi.getState().wheel;
+      if (!w) return;
+      sendCommand({ t: 'wheel', amount, mult, x: w.x, y: w.y, z: w.z });
+    },
+    wheelClose: () => closeWheel(),
     whisper: (name) => {
       toggleSocialWindow(false);
       chat.show(`/w ${name} `);
