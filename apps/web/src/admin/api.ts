@@ -119,7 +119,8 @@ export type AdminAct =
   | { a: 'announce'; text: string }
   | { a: 'shutdown' }
   | { a: 'restart' }
-  | { a: 'start' };
+  | { a: 'start' }
+  | { a: 'delete-character'; account: string };
 
 export type Reply<T> = { ok: true; status: number; body: T } | { ok: false; status: number; error: string };
 

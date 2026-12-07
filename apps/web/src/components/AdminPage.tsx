@@ -544,20 +544,40 @@ function AccountsTab({ ask }: { ask: (a: Ask) => void }) {
                     {a.banned ? <em className="tag bad">banned: {a.banned.reason || 'no reason'}</em> : a.inGame ? <em className="tag good">in game</em> : <span className="ad-dim">offline</span>}
                   </td>
                   <td className="r">
-                    {a.admin ? (
-                      <span className="ad-dim">protected</span>
-                    ) : a.banned ? (
-                      <button className="ad-btn small" onClick={() => void doAct({ a: 'unban', key: a.wallet }, reload)}>
-                        Unban
-                      </button>
-                    ) : (
-                      <button
-                        className="ad-btn small danger"
-                        onClick={() => ask({ title: `Ban ${a.name}`, text: 'The wallet is banned: none of its characters can get in.', confirm: 'Ban the wallet', danger: true, field: { label: 'Reason', value: '', kind: 'text', required: true }, run: (v) => doAct({ a: 'ban', account: a.id, reason: v }, reload) })}
-                      >
-                        Ban
-                      </button>
-                    )}
+                    <span className="ad-actions">
+                      {a.hasCharacter ? (
+                        <button
+                          type="button"
+                          className="ad-btn small danger"
+                          onClick={() =>
+                            ask({
+                              title: `Delete ${a.name}?`,
+                              text: a.inGame ? 'They are in the game and will be put out. The character and its progress are removed. This cannot be undone.' : 'The character and its progress are removed. This cannot be undone.',
+                              confirm: 'Delete character',
+                              danger: true,
+                              run: () => doAct({ a: 'delete-character', account: a.id }, reload),
+                            })
+                          }
+                        >
+                          Delete
+                        </button>
+                      ) : null}
+                      {a.admin ? (
+                        <span className="ad-dim">protected</span>
+                      ) : a.banned ? (
+                        <button type="button" className="ad-btn small" onClick={() => void doAct({ a: 'unban', key: a.wallet }, reload)}>
+                          Unban
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="ad-btn small danger"
+                          onClick={() => ask({ title: `Ban ${a.name}`, text: 'The wallet is banned: none of its characters can get in.', confirm: 'Ban the wallet', danger: true, field: { label: 'Reason', value: '', kind: 'text', required: true }, run: (v) => doAct({ a: 'ban', account: a.id, reason: v }, reload) })}
+                        >
+                          Ban
+                        </button>
+                      )}
+                    </span>
                   </td>
                 </tr>
               ))}
