@@ -40,7 +40,9 @@ export class OffJab {
 
   /** Start a stab (a new one waits until the last is nearly home, or until it is all the way home when idle). Returns whether one started. */
   start(idle = false): boolean {
-    if (!this.ready || this.t < (idle ? 1 : AGAIN)) return false;
+    if (this.t < (idle ? 1 : AGAIN)) return false;
+    // Bring the blade up at once: waiting for it to rise from below ate the thrust, so the first click showed nothing.
+    this.out = 1;
     this.t = 0;
     return true;
   }

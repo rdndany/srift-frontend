@@ -235,7 +235,7 @@ export class HeldItem {
   /** The dagger of the off hand stabs (it has to be up in the hand: see `offAway`). Returns whether a stab started. */
   stab(): boolean {
     if (!this.offObj || this.offView?.shield || this.offView?.float) return false;
-    return this.jab.start(true);
+    return this.jab.start(false);
   }
 
   /** Start a swing (attack or place). Ignored while one is already in its first half. */
