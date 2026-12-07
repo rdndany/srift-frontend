@@ -106,6 +106,8 @@ export interface Overview {
   bans: number;
   admins: number;
   history: Sample[];
+  /** Absent on a server that has not been updated yet. */
+  power?: { state: 'up' | 'down' | 'countdown'; action: 'shutdown' | 'restart' | null; seconds: number };
 }
 
 export type AdminAct =
@@ -114,7 +116,10 @@ export type AdminAct =
   | { a: 'unmute'; id: number }
   | { a: 'ban'; id?: number; account?: string; reason?: string }
   | { a: 'unban'; key: string }
-  | { a: 'announce'; text: string };
+  | { a: 'announce'; text: string }
+  | { a: 'shutdown' }
+  | { a: 'restart' }
+  | { a: 'start' };
 
 export type Reply<T> = { ok: true; status: number; body: T } | { ok: false; status: number; error: string };
 

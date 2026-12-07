@@ -453,6 +453,20 @@
   border-color: rgba(255, 90, 70, 0.7);
   color: #ffb0a0;
 }
+.ad-power {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ad-power .ad-note {
+  margin-top: 0;
+}
+.ad-power-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
 .ad-btn img {
   image-rendering: pixelated;
 }

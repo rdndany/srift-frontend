@@ -212,8 +212,83 @@ async function doAct(a: AdminAct, after: () => void): Promise<void> {
 
 // ---- the tabs ----------------------------------------------------------------------------------------------------
 
-function OverviewTab() {
-  const { data: o, error } = usePoll<Overview>('overview', 5000);
+function PowerControls({ power, ask, reload }: { power: Overview['power']; ask: (a: Ask) => void; reload: () => void }) {
+  const reported = power ?? { state: 'up' as const, action: null, seconds: 0 };
+  const [left, setLeft] = useState(reported.seconds);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (reported.state !== 'countdown') {
+      setLeft(0);
+      return;
+    }
+    setLeft(reported.seconds);
+    const id = window.setInterval(() => setLeft((n) => (n > 0 ? n - 1 : 0)), 1000);
+    return () => window.clearInterval(id);
+  }, [reported.state, reported.action, reported.seconds]);
+
+  const go = async (a: AdminAct) => {
+    if (busy) return;
+    setBusy(true);
+    await doAct(a, reload);
+    setBusy(false);
+  };
+  const counting = reported.state === 'countdown';
+  const down = reported.state === 'down';
+  const verb = reported.action === 'restart' ? 'restart' : 'shut down';
+  const line = !power
+    ? 'This server has not reported whether it can be shut down from here.'
+    : counting
+      ? `The server will ${verb} in ${left} ${left === 1 ? 'second' : 'seconds'}.`
+      : down
+        ? 'The world is shut down. Players cannot join until it is started.'
+        : 'The world is open.';
+
+  return (
+    <div className="ad-power">
+      <p className="ad-note">{line}</p>
+      <div className="ad-power-row">
+        <button type="button" className="ad-btn primary" disabled={busy || reported.state === 'up'} onClick={() => void go({ a: 'start' })}>
+          {counting ? 'Cancel countdown' : 'Start'}
+        </button>
+        <button
+          type="button"
+          className="ad-btn danger"
+          disabled={busy || counting || down}
+          onClick={() =>
+            ask({
+              title: 'Shut the server down?',
+              text: 'Players see a countdown in the game. After 30 seconds the world closes and they are put out. Start opens it again.',
+              confirm: 'Shut down in 30s',
+              danger: true,
+              run: () => go({ a: 'shutdown' }),
+            })
+          }
+        >
+          Shutdown
+        </button>
+        <button
+          type="button"
+          className="ad-btn danger"
+          disabled={busy || counting}
+          onClick={() =>
+            ask({
+              title: 'Restart the server?',
+              text: 'Players see a countdown in the game. After 30 seconds everyone is put out and the world reloads. On the live server the process starts again, and this page may drop for a few seconds.',
+              confirm: 'Restart in 30s',
+              danger: true,
+              run: () => go({ a: 'restart' }),
+            })
+          }
+        >
+          Restart
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function OverviewTab({ ask }: { ask: (a: Ask) => void }) {
+  const { data: o, error, reload } = usePoll<Overview>('overview', 2000);
   if (!o) return <p className="ad-empty">{error || 'Reading the server...'}</p>;
   const s = o.server;
   const w = o.world;
@@ -293,6 +368,7 @@ function OverviewTab() {
           <dt>Node</dt>
           <dd>{s.node}</dd>
         </dl>
+        <PowerControls power={o.power} ask={ask} reload={reload} />
       </section>
 
       <section className="ad-panel wide">
@@ -789,7 +865,7 @@ export function AdminPage() {
           </button>
         ))}
       </nav>
-      {tab === 'overview' && <OverviewTab />}
+      {tab === 'overview' && <OverviewTab ask={ask} />}
       {tab === 'players' && <PlayersTab ask={ask} />}
       {tab === 'accounts' && <AccountsTab ask={ask} />}
       {tab === 'bans' && <BansTab />}
