@@ -179,10 +179,13 @@ export interface RemoteCallbacks {
   onClose(reason: string): void;
 }
 
-const MAX_PENDING = 600;
+/** Unacked steps kept for prediction (~400 ms). Replaying more than this on every snapshot freezes the client. */
+const MAX_PENDING = 24;
 const MAX_INPUTS_PER_MESSAGE = 8;
 /** Hold short input runs and send them together, so a quiet second stays well under the server's message cap. */
 const INPUT_FLUSH_MS = 50;
+/** A hitch may not dump more than this many steps in one frame. */
+const MAX_CATCHUP_STEPS = 12;
 
 export const stackOf = (v: ItemView | null): ItemStack | null => {
   if (!v) return null;
@@ -564,6 +567,7 @@ export class RemoteSession implements ClientSession {
     // on what it is sent.
     if (!f.locked && this.screen === 'none') f = { ...f, forward: 0, strafe: 0, jump: false, sprint: false, sneak: false, left: false, right: false };
     this.acc += f.dt;
+    if (this.acc > STEP * MAX_CATCHUP_STEPS) this.acc = STEP * MAX_CATCHUP_STEPS;
     const out: NetInput[] = [];
     while (this.acc >= STEP) {
       this.acc -= STEP;
@@ -592,8 +596,8 @@ export class RemoteSession implements ClientSession {
     if (out.length) {
       if (!this.outbound.length) this.outboundSince = performance.now();
       this.outbound.push(...out);
-      this.flushInputs(false);
     }
+    this.flushInputs(!!(f.left || f.right) && out.some((p) => p.left || p.right));
   }
 
   /**
@@ -867,6 +871,7 @@ export class RemoteSession implements ClientSession {
     let i = 0;
     while (i < this.pending.length && this.pending[i].seq <= s.ack) i++;
     if (i > 0) this.pending.splice(0, i);
+    if (this.pending.length > MAX_PENDING) this.pending.splice(0, this.pending.length - MAX_PENDING);
     if (this.ready) for (const p of this.pending) this.predict(p);
 
     this.applyOthers(s.players, s.keep);
