@@ -16,6 +16,7 @@ import { eyes, hash, jit, mix, mul, plain, rect, withFeatures, type Brick, type 
 import { paintTile } from './atlas';
 import { CreatureMotion, archetypeOf, type Archetype } from './creatureMotion';
 import { classifyRig, guessArchetype, poseRig, type RigInfo } from './creatureRig';
+import { disposeFlightArrow, makeFlightArrow } from './flightArrow';
 
 // ---- skins ---------------------------------------------------------------------
 const SKINS: Record<string, Painter> = {
@@ -1055,15 +1056,7 @@ export class MobRenderer {
   private arrowMeshes = new Map<ArrowLike, THREE.Object3D>();
   /** Spells in flight (3 a fireball, 4 an arcane bolt, 5 a wand's and 6 a staff's bolt) draw themselves (see fireFx.ts, fireballFx.ts, wandFx.ts, staffFx.ts); they are listed here to be updated and freed. */
   private spells = new Map<ArrowLike, { kind: number; view: SpellView }>();
-  // An arrow: a wooden shaft, a steel head and red fletching (see makeArrow), pointing along +z, its middle at the origin.
-  private arrowShaftGeo = new THREE.BoxGeometry(0.035, 0.035, 0.8);
-  private arrowHeadGeo = new THREE.ConeGeometry(0.075, 0.22, 4).rotateX(Math.PI / 2).translate(0, 0, 0.5);
-  private arrowFletchGeo = new THREE.PlaneGeometry(0.2, 0.15).rotateY(Math.PI / 2).translate(0, 0, -0.3);
-  private arrowTrailGeo = new THREE.BoxGeometry(0.03, 0.03, 1).translate(0, 0, -0.5);
-  private arrowMat = new THREE.MeshBasicMaterial({ color: 0x9a6a36 });
-  private arrowHeadMat = new THREE.MeshBasicMaterial({ color: 0xc9d1de });
-  private arrowFletchMat = new THREE.MeshBasicMaterial({ color: 0xd8483a, side: THREE.DoubleSide });
-  private arrowTrailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false });
+  // The arrow in the air is the same shape as the one on the string (see flightArrow.ts).
   /** Cork, neck, shoulder, body and base of a thrown bottle, built once and shared. */
   private bottleGeos: THREE.BoxGeometry[] = [];
   private bottleMat = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -1142,20 +1135,9 @@ export class MobRenderer {
     return g;
   }
 
-  /** One arrow in flight: shaft, steel head, two crossed fletching vanes and a faint streak behind it. */
+  /** One arrow in flight: the same shaft, head and vanes as the one nocked on the string, plus the streak. */
   private makeArrow(): THREE.Group {
-    const g = new THREE.Group();
-    g.add(new THREE.Mesh(this.arrowShaftGeo, this.arrowMat), new THREE.Mesh(this.arrowHeadGeo, this.arrowHeadMat));
-    const v1 = new THREE.Mesh(this.arrowFletchGeo, this.arrowFletchMat);
-    const v2 = new THREE.Mesh(this.arrowFletchGeo, this.arrowFletchMat);
-    v2.rotation.z = Math.PI / 2;
-    g.add(v1, v2);
-    const trail = new THREE.Mesh(this.arrowTrailGeo, this.arrowTrailMat);
-    trail.position.z = -0.4;
-    g.add(trail);
-    g.userData.trail = trail;
-    g.scale.setScalar(0.8);
-    return g;
+    return makeFlightArrow();
   }
 
   /** Light the mobs from the world (sky colour, caves, torches, the sun on each face) instead of one brightness. */
@@ -1507,8 +1489,6 @@ export class MobRenderer {
 
   dispose(): void {
     this.clear();
-    for (const g of [this.arrowShaftGeo, this.arrowHeadGeo, this.arrowFletchGeo, this.arrowTrailGeo]) g.dispose();
-    for (const m of [this.arrowMat, this.arrowHeadMat, this.arrowFletchMat, this.arrowTrailMat]) m.dispose();
     for (const geo of this.bottleGeos) geo.dispose();
     this.bottleMat.dispose();
     this.pearlGeo.dispose();
@@ -1538,6 +1518,7 @@ export function disposeMobAssets(): void {
   brickGeos.clear();
   for (const t of brickAtlases.values()) t.dispose();
   brickAtlases.clear();
+  disposeFlightArrow();
   flameGeometry?.dispose();
   flameGeometry = null;
   for (const m of flameMaterials ?? []) {

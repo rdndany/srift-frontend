@@ -15,8 +15,6 @@ body {
   width: 100%;
   height: 100%;
   display: block;
-  /* A light colour grade: richer colour and a touch more punch, like a filmic tone curve. */
-  filter: saturate(1.14) contrast(1.07) brightness(1.02);
 }
 
 /* Soft darkening towards the corners keeps the eye on the middle of the screen. */

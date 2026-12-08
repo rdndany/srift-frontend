@@ -256,6 +256,227 @@ describe('the first-person hand', () => {
     hand.dispose();
   });
 
+  describe('the bow', () => {
+    const pivotOf = (hand: Hand): THREE.Group => (hand as unknown as { pivot: THREE.Group }).pivot;
+    const named = (root: THREE.Object3D, name: string): THREE.Object3D | null => {
+      let found: THREE.Object3D | null = null;
+      root.traverse((o) => {
+        if (o.name === name) found = o;
+      });
+      return found;
+    };
+    const hold = (hand: Hand, draw: number, frames: number, walk = 0, aspect = 16 / 9): void => {
+      hand.setDraw(draw);
+      for (let i = 0; i < frames; i++) hand.update(1 / 60, I.BOW, walk, aspect, 0, false, 0);
+    };
+
+    it('rests in the lower right, draws in three stages toward the middle, and lets the arrow go', () => {
+      const hand = makeHand();
+      settle(hand, I.BOW);
+      hold(hand, 0, 20);
+      const idle = pivotOf(hand).position.clone();
+      const bow = named(hand.scene, 'bow3d')!;
+      bow.updateWorldMatrix(true, true);
+      // Tips are the nock objects parented at the end of each limb. The string's pull is its middle, stored as the nocked arrow's rest.
+      expect(bow.visible, 'the block bow is what the hand shows').toBe(true);
+      expect(idle.x, 'idle sits on the right').toBeGreaterThan(0.25);
+      expect(idle.y, 'idle sits low').toBeLessThan(-0.15);
+      expect(named(hand.scene, 'nocked')!.visible, 'no arrow until the draw').toBe(false);
+
+      const stringZ = (): number => {
+        const nock = named(hand.scene, 'nocked')!;
+        return nock.position.z;
+      };
+      hold(hand, 0.4, 40);
+      const light = pivotOf(hand).position.clone();
+      expect(named(hand.scene, 'nocked')!.visible, 'an arrow is nocked').toBe(true);
+      const z1 = stringZ();
+      expect(light.x, 'a light draw moves toward the middle').toBeLessThan(idle.x - 0.02);
+      expect(light.x, 'and stays on the right').toBeGreaterThan(0.15);
+
+      hold(hand, 0.75, 40);
+      const z2 = stringZ();
+      hold(hand, 1, 40);
+      const full = pivotOf(hand).position.clone();
+      const z3 = stringZ();
+      expect(z2, 'a half draw pulls the string further back').toBeGreaterThan(z1 + 0.02);
+      expect(z3, 'a full draw pulls it furthest').toBeGreaterThan(z2 + 0.02);
+      expect(full.y, 'the aim lifts the bow').toBeGreaterThan(idle.y + 0.05);
+      // At full draw both tips are on the bow: the upper one above the grip and out to the right, the lower one below it.
+      const gripNow = pivotOf(hand).getWorldPosition(new THREE.Vector3());
+      const tipWorld: THREE.Vector3[] = [];
+      bow.updateWorldMatrix(true, true);
+      bow.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const p = mesh.getWorldPosition(new THREE.Vector3());
+        if (Math.abs(p.y - gripNow.y) > 0.25) tipWorld.push(p);
+      });
+      tipWorld.sort((a, b) => b.y - a.y);
+      const hi = tipWorld[0];
+      const lo = tipWorld[tipWorld.length - 1];
+      expect(hi, 'the upper limb reaches up').toBeTruthy();
+      expect(hi.y).toBeGreaterThan(gripNow.y + 0.2);
+      expect(hi.x).toBeGreaterThan(gripNow.x - 0.02);
+      expect(lo.y).toBeLessThan(gripNow.y - 0.15);
+      expect(named(hand.scene, 'nocked')!.position.z, 'the string is drawn back toward the player').toBeGreaterThan(gripNow.z + 0.04);
+
+      // Walk bob shrinks once the bow is fully drawn. Settle after the shot first, so the return itself is not counted as sway.
+      const spread = (): number => {
+        let min = Infinity;
+        let max = -Infinity;
+        for (let i = 0; i < 50; i++) {
+          hand.update(1 / 60, I.BOW, 4.3, 16 / 9, 0, false, 0);
+          const x = pivotOf(hand).position.x;
+          min = Math.min(min, x);
+          max = Math.max(max, x);
+        }
+        return max - min;
+      };
+      hold(hand, 0, 70, 0);
+      const loose = spread();
+      hold(hand, 1, 45, 4.3);
+      const aimed = spread();
+      expect(aimed, 'a full draw steadies the hand').toBeLessThan(loose * 0.55);
+
+      hold(hand, 1, 10, 0);
+      hand.setDraw(0);
+      hand.update(1 / 60, I.BOW, 0, 16 / 9, 0, false, 0);
+      expect(named(hand.scene, 'nocked')!.visible, 'the arrow leaves the string at the shot').toBe(false);
+      hold(hand, 0, 50);
+      const back = pivotOf(hand).position;
+      expect(Math.abs(back.x - idle.x), 'it returns to where it rests').toBeLessThan(0.05);
+      expect(Math.abs(back.y - idle.y)).toBeLessThan(0.05);
+
+      // Putting it away and bringing it back does not lose the bow.
+      settle(hand, I.CROSSBOW);
+      settle(hand, I.BOW);
+      expect(named(hand.scene, 'bow3d')!.visible).toBe(true);
+      expect(look(hand.scene).sound).toBe(true);
+
+      // A wider screen keeps it in the corner; a figure still carries the picture, not the block bow.
+      hold(hand, 0, 15, 0, 21 / 9);
+      expect(pivotOf(hand).position.x).toBeGreaterThan(idle.x);
+      const figure = hand.figureModel(I.BOW)!;
+      expect(named(figure, 'bow3d')!.visible, 'a figure does not wear the hand bow').toBe(false);
+      expect(look(figure).shown, 'a figure still has the bow').toBeGreaterThan(0);
+      hand.update(1 / 60, I.BOW, 0, 16 / 9, 0, false, 0);
+      expect(named(hand.scene, 'bow3d')!.visible, 'building a figure does not hide the hand bow').toBe(true);
+      hand.dispose();
+    });
+  });
+
+  describe('the crossbow', () => {
+    const pivotOf = (hand: Hand): THREE.Group => (hand as unknown as { pivot: THREE.Group }).pivot;
+    const named = (root: THREE.Object3D, name: string): THREE.Object3D | null => {
+      let found: THREE.Object3D | null = null;
+      root.traverse((o) => {
+        if (o.name === name) found = o;
+      });
+      return found;
+    };
+    const hold = (hand: Hand, draw: number, frames: number, walk = 0, aspect = 16 / 9): void => {
+      hand.setDraw(draw);
+      for (let i = 0; i < frames; i++) hand.update(1 / 60, I.CROSSBOW, walk, aspect, 0, false, 0);
+    };
+
+    it('rests in the lower right with the stock into the view, and a drawn bolt leaves on the shot', () => {
+      const hand = makeHand();
+      settle(hand, I.CROSSBOW);
+      hold(hand, 0, 20);
+      const idle = pivotOf(hand).position.clone();
+      const xbow = named(hand.scene, 'xbow3d')!;
+      expect(xbow.visible, 'the block crossbow is what the hand shows').toBe(true);
+      expect(idle.x, 'idle sits on the right').toBeGreaterThan(0.2);
+      expect(idle.y, 'idle sits low').toBeLessThan(-0.15);
+      expect(named(hand.scene, 'nocked')!.visible, 'no bolt until it is drawn').toBe(false);
+      const muzzle = new THREE.Vector3();
+      const butt = new THREE.Vector3();
+      named(xbow, 'muzzle')!.getWorldPosition(muzzle);
+      named(xbow, 'butt')!.getWorldPosition(butt);
+      expect(muzzle.z, 'the stock points into the view').toBeLessThan(butt.z - 0.15);
+      expect(muzzle.y, 'the muzzle rises toward the middle').toBeGreaterThan(butt.y);
+      const frameBottom = (z: number): number => -Math.tan((32.5 * Math.PI) / 180) * Math.abs(z);
+      expect(muzzle.y - frameBottom(muzzle.z), 'the front is clearly in view').toBeGreaterThan(0.18);
+      expect(butt.y - frameBottom(butt.z), 'the handle leaves the bottom, and not by much').toBeLessThan(-0.02);
+      expect(butt.y - frameBottom(butt.z)).toBeGreaterThan(-0.22);
+      const tipL = new THREE.Vector3();
+      const tipR = new THREE.Vector3();
+      named(xbow, 'tipL')!.getWorldPosition(tipL);
+      named(xbow, 'tipR')!.getWorldPosition(tipR);
+      expect(tipL.y - frameBottom(tipL.z), 'the near limb is in view').toBeGreaterThan(0.1);
+      expect(tipR.y - frameBottom(tipR.z), 'the far limb is in view').toBeGreaterThan(0.1);
+      expect(tipR.x, 'the prod runs across the stock').toBeGreaterThan(tipL.x + 0.15);
+      expect(tipL.x, 'the near limb stays off the crosshair').toBeGreaterThan(0.05);
+
+      const sample = (): number[] => {
+        const xs: number[] = [];
+        for (let i = 0; i < 40; i++) {
+          hand.update(1 / 60, I.CROSSBOW, 4.3, 16 / 9, 0, false, 0);
+          xs.push(pivotOf(hand).position.x);
+        }
+        return xs;
+      };
+      const spread = (xs: number[]): number => Math.max(...xs) - Math.min(...xs);
+      hold(hand, 0, 10, 4.3);
+      const loose = spread(sample());
+
+      const stringZ = (): number => named(hand.scene, 'nocked')!.position.z;
+      hold(hand, 0.5, 40);
+      const part = pivotOf(hand).position.clone();
+      expect(named(hand.scene, 'nocked')!.visible, 'a bolt is laid on').toBe(true);
+      const z1 = stringZ();
+      expect(part.x, 'drawing moves it toward the middle').toBeLessThan(idle.x - 0.02);
+      expect(part.x, 'and it stays on the right').toBeGreaterThan(0.1);
+
+      hold(hand, 1, 40);
+      const full = pivotOf(hand).position.clone();
+      expect(stringZ(), 'winding it pulls the string back').toBeGreaterThan(z1 + 0.02);
+      expect(full.y, 'the aim lifts it').toBeGreaterThan(idle.y + 0.04);
+      hand.scene.updateMatrixWorld(true);
+      const onStock = named(hand.scene, 'xbow3d')!.worldToLocal(named(hand.scene, 'nocked')!.position.clone());
+      const prod = named(hand.scene, 'prod')!.position;
+      expect(onStock.z, 'the bolt sits behind the prod, not in it').toBeGreaterThan(prod.z + 0.02);
+      expect(onStock.y, 'the bolt sits on top of the prod').toBeGreaterThan(prod.y);
+
+      hold(hand, 1, 20, 4.3);
+      expect(spread(sample()), 'a full wind steadies the hand').toBeLessThan(loose * 0.7);
+
+      hold(hand, 1, 10, 0);
+      hand.setDraw(0);
+      hand.update(1 / 60, I.CROSSBOW, 0, 16 / 9, 0, false, 0);
+      expect(named(hand.scene, 'nocked')!.visible, 'the bolt leaves at the shot').toBe(false);
+      hold(hand, 0, 50);
+      const back = pivotOf(hand).position;
+      expect(Math.abs(back.x - idle.x), 'it returns to where it rests').toBeLessThan(0.05);
+      expect(Math.abs(back.y - idle.y)).toBeLessThan(0.05);
+
+      settle(hand, I.BOW);
+      settle(hand, I.CROSSBOW);
+      expect(named(hand.scene, 'xbow3d')!.visible).toBe(true);
+
+      const figure = hand.figureModel(I.CROSSBOW)!;
+      expect(named(figure, 'xbow3d')!.visible, 'a figure does not wear the hand crossbow').toBe(false);
+      expect(look(figure).shown, 'a figure still has the crossbow').toBeGreaterThan(0);
+      hand.update(1 / 60, I.CROSSBOW, 0, 16 / 9, 0, false, 0);
+      expect(named(hand.scene, 'xbow3d')!.visible, 'building a figure does not hide the hand crossbow').toBe(true);
+
+      const box = new THREE.Box3();
+      for (let step = 0; step <= 10; step++) {
+        hand.holdSwing(step / 10);
+        hand.update(1 / 60, I.CROSSBOW, 0, 16 / 9, 0, false, 0);
+        hand.scene.updateMatrixWorld(true);
+        box.setFromObject(named(hand.scene, 'xbow3d')!);
+        expect(box.min.x, `swing ${step} stays on the right`).toBeGreaterThan(0.02);
+        expect(box.max.y, `swing ${step} stays below the crosshair`).toBeLessThan(-0.05);
+        expect(box.max.z, `swing ${step} stays out in front of the camera`).toBeLessThan(-0.08);
+        expect(box.min.y, `swing ${step} stays on screen`).toBeGreaterThan(-0.7);
+      }
+      hand.holdSwing(null);
+      hand.dispose();
+    });
+  });
+
   describe('the Land Surveyor', () => {
     const pivotOf = (hand: Hand): THREE.Group => (hand as unknown as { pivot: THREE.Group }).pivot;
     const halo = (hand: Hand): THREE.Mesh => {

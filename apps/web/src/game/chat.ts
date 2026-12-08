@@ -6,7 +6,7 @@ export class Chat {
   private root = document.createElement('div');
   private logEl = document.createElement('div');
   private input = document.createElement('input');
-  private lines: { el: HTMLElement; born: number }[] = [];
+  private lines: { el: HTMLElement; born: number; opacity: string }[] = [];
   private open = false;
 
   constructor(
@@ -74,7 +74,7 @@ export class Chat {
     el.className = `chat-line ${kind}`;
     el.textContent = text;
     this.logEl.appendChild(el);
-    this.lines.push({ el, born: performance.now() });
+    this.lines.push({ el, born: performance.now(), opacity: '' });
     while (this.lines.length > 12) this.lines.shift()!.el.remove();
   }
 
@@ -82,12 +82,15 @@ export class Chat {
     return this.lines.map((l) => l.el.textContent ?? '');
   }
 
-  /** Fade old lines (all stay visible while the input is open). */
+  /** Fade old lines (all stay visible while the input is open). A line's opacity is written only when it changes. */
   tick(): void {
     const now = performance.now();
     for (const l of this.lines) {
       const age = (now - l.born) / 1000;
-      l.el.style.opacity = this.open || age < 8 ? '1' : String(Math.max(0, 1 - (age - 8) / 2));
+      const opacity = this.open || age < 8 ? '1' : String(Math.max(0, 1 - (age - 8) / 2));
+      if (opacity === l.opacity) continue;
+      l.opacity = opacity;
+      l.el.style.opacity = opacity;
     }
   }
 

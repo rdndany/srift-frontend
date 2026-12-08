@@ -2661,32 +2661,27 @@ function shieldGrid(): Cell[] {
 /** A bow; without the string it is the frame the first-person hand draws its own, moving string on. */
 function bowGrid(withString = true): Cell[] {
   const g = blank();
-  const wood: RGB = [150, 106, 54];
-  const leather: RGB = [88, 56, 34];
-  // A plain wooden bow: one arc from the bottom-left to the top-right, bulging to the upper-left, thick at the belly and thin
-  // at the tips, with a leather-wrapped grip in the middle.
-  for (let i = 0; i <= 40; i++) {
-    const t = i / 40;
+  const wood: RGB = [156, 108, 52];
+  const leather: RGB = [96, 62, 36];
+  const nock: RGB = [232, 216, 176];
+  // Side on, the way it is held: limbs from the lower tip to the upper tip, bending away from the string,
+  // thick at the leather grip and thin at the horn nocks. The string is the straight line the tips share.
+  for (let i = 0; i <= 56; i++) {
+    const t = i / 56;
     const belly = Math.sin(t * Math.PI);
-    const x = Math.round(2 + t * 11 - belly * 4.4);
-    const y = Math.round(14 - t * 12 - belly * 4.4);
-    const wide = belly > 0.82 ? 3 : belly > 0.5 ? 2 : 1;
+    const y = Math.round(1 + t * 13);
+    const x = Math.round(11 - belly * 6.4);
     const grip = t > 0.4 && t < 0.6;
     const base = grip ? leather : wood;
-    dot(g, x, y, shade(base, 0));
-    if (wide >= 2) {
-      dot(g, x + 1, y, shade(base, -26)); // the shaded inside of the limb
-      dot(g, x, y + 1, shade(base, -26));
-    }
-    if (wide >= 3 || grip) {
-      dot(g, x - 1, y, shade(base, 20)); // the lit outside
-      dot(g, x, y - 1, shade(base, 20));
-    }
+    dot(g, x, y, shade(base, grip ? 6 : Math.round(12 - belly * 10)));
+    if (belly > 0.22 || grip) dot(g, x + 1, y, shade(base, -32)); // the shaded inside, toward the string
+    if (belly > 0.78 || grip) dot(g, x - 1, y, shade(base, 18)); // the lit outside of the bend
   }
-  dot(g, 2, 14, [230, 214, 170]); // the nocks at the tips
-  dot(g, 13, 2, [230, 214, 170]);
-  // String from tip to tip.
-  if (withString) line(g, 2, 14, 13, 2, [226, 226, 226], 1);
+  if (withString) line(g, 11, 1, 11, 14, [228, 228, 228], 1);
+  dot(g, 11, 1, nock);
+  dot(g, 11, 14, nock);
+  dot(g, 10, 2, shade(nock, -36));
+  dot(g, 10, 13, shade(nock, -36));
   return outline(g);
 }
 

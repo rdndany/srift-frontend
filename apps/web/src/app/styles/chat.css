@@ -7,6 +7,9 @@
   z-index: 30;
   pointer-events: none;
   font: 14px/1.35 system-ui, sans-serif;
+  /* Its own layer, so a new line or a keystroke does not make the browser rebuild the picture. */
+  contain: layout paint;
+  transform: translateZ(0);
 }
 #chat .chat-line {
   background: rgba(0, 0, 0, 0.42);

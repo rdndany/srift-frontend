@@ -667,7 +667,7 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
   let bowWas = 0;
   let drawShown = 0;
   let zoomShown = 0;
-  // A ranger with a bow in the hand puts it away for a stab of the dagger (see the left button below): seconds since the last click, and a click waiting for the dagger to be out.
+  // A dagger in the off hand stabs on a left click, whatever the main hand holds. A bow is put away for the thrust (see the left button below): seconds since the last click, and a click waiting for the dagger to be out.
   const STAB_HOLD = 0.7;
   let stabClock = 99;
   let stabQueued = false;
@@ -676,8 +676,10 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     return use === 'bow' || use === 'crossbow';
   };
   const hasStabDagger = (): boolean => session.offhand.get(0)?.id === I.DAGGER;
-  /** The dagger is out instead of the bow. */
+  /** The bow is put away and the dagger is out. */
   const stabbing = (): boolean => stabClock < STAB_HOLD && bowHeld() && hasStabDagger() && session.bowDraw < 0.02;
+  /** A left click stabs: the dagger is in the off hand and a bow is not already drawn. */
+  const canStab = (): boolean => hasStabDagger() && session.bowDraw < 0.02 && stabClock < STAB_HOLD;
   let eatClock = 0;
   let eatBites = 0;
   const eatDir = new THREE.Vector3();
@@ -1641,25 +1643,23 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     hitches.lap('input');
     stabClock += dt;
     if (session.ready && playing && input.leftDown && !land.holding) {
-      if (bowHeld()) {
-        // A bow takes both hands and does not attack. A left click puts it away and brings out the dagger, which stabs (whether or not
-        // anything is in reach); a moment after the last stab the bow comes back. The click is remembered until the dagger is out.
-        if (hasStabDagger() && session.bowDraw < 0.02) {
-          stabClock = 0;
-          stabQueued = true;
-        }
-      } else {
+      if (hasStabDagger() && session.bowDraw < 0.02) {
+        // The dagger stabs, whatever the main hand holds. A bow takes both hands, so it is put away for the thrust and comes back
+        // a moment after the last stab. The click is remembered until the dagger is out.
+        stabClock = 0;
+        stabQueued = true;
+      } else if (!bowHeld()) {
         hand.swingIfIdle();
         selfView.swingIfIdle();
       }
     }
-    if (stabQueued && stabbing()) {
+    if (stabQueued && canStab()) {
       // (in first person the dagger has to be up in the hand first; in third person the figure stabs at once)
       if (selfView.mode !== 0 ? selfView.stab() : hand.stab()) {
         stabQueued = false;
         audio.ability('dagger_swish', 0.7);
       }
-    } else if (!stabbing()) stabQueued = false;
+    } else if (!canStab()) stabQueued = false;
 
     // The red damage flash fades in real time, even while the simulation is paused.
     flash = Math.max(0, flash - dt / 0.6);
