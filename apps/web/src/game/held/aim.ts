@@ -43,7 +43,8 @@ const basis = (x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3): THREE.Quat
  */
 export const FIGURE_AIM = {
   bow: { q: basis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0)), roll: 0, grip: tl(5, 7.5), scale: 0.95 },
-  crossbow: { q: basis(new THREE.Vector3(S2, -S2, 0), new THREE.Vector3(-S2, -S2, 0), new THREE.Vector3(0, 0, -1)), roll: 0, grip: tl(6, 11), scale: 0.8 },
+  // (the block crossbow's own axes: its muzzle is -z and its top +y, its grip at the origin)
+  crossbow: { q: basis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0)), roll: 0, grip: [0, 0] as [number, number], scale: 2.0 },
 };
 
 /** The shot just let go, which the bow and the crossbow of one hand share: seconds into the follow-through as 0..1 (1 = none), how far it was drawn, and a crossbow just wound all the way (0..1, 1 = long ago). */
@@ -58,6 +59,11 @@ const V_A = new THREE.Vector3();
 const V_B = new THREE.Vector3();
 const V_C = new THREE.Vector3();
 const DIR = new THREE.Vector3();
+const V_FWD = new THREE.Vector3(0, 0, -1);
+/** A crossbow bolt is shorter than an arrow: its size next to the arrow of the world. */
+const BOLT = 0.72;
+/** The size of the block crossbow (its own units are about a block per hundred). */
+const XS = 1.1;
 
 /** One limb of the first-person bow: a chain of blocks, bent a little more as the string comes back. */
 interface Limb {
@@ -103,6 +109,10 @@ class AimView implements HeldView {
   private tipR: THREE.Object3D | null = null;
   private c1: THREE.Mesh | null = null;
   private c2: THREE.Mesh | null = null;
+  /** The limbs of the first-person prod, which bend forward as it is wound. */
+  private flex: { joint: THREE.Group; sign: number; lean: number }[] = [];
+  /** A figure's copy was just made from this model: the next pose puts the string back where the hand has it. */
+  private snap = false;
   /** The arrow this frame: shown, how far back it is nocked (0..1), seconds in flight (-1 = nocked). */
   private arrowOn = false;
   private nock = 0;
@@ -124,7 +134,7 @@ class AimView implements HeldView {
     group.add(sprite);
     if (def.crossbow) {
       // Lower right, out in front of the camera. The butt slips off the bottom; the prod stays in view.
-      this.rest = new THREE.Vector3(0.42, -0.36, -0.62);
+      this.rest = new THREE.Vector3(0.31, -0.36, -0.76);
       this.buildCrossbow();
     } else {
       // Lower right, tilted in toward the middle. The picture stays for figures; the hand draws the bow below.
@@ -239,61 +249,73 @@ class AimView implements HeldView {
   }
 
   /**
-   * The crossbow the hand holds: a stock pointing into the view, a prod across the front, a stirrup and a lock.
-   * The string runs from tip to tip and is drawn back along the stock. Hidden until it is in the first-person hand.
+   * The crossbow the hand holds: a chunky stock with a pistol grip, a lock and a trigger, a wide prod set across the front in a mount with
+   * iron collars, a stirrup in front, and a string from tip to tip that is wound back along the rail to the lock. The bolt lies on the rail.
+   * Hidden until it is in the first-person hand (a figure shows it too: see `forFigure`).
    */
   private buildCrossbow(): void {
     const fire = !!this.def.fire;
     const xbow = new THREE.Group();
     xbow.name = 'xbow3d';
     xbow.visible = false;
-    xbow.scale.setScalar(0.82);
+    xbow.scale.setScalar(XS);
     const mat = this.kit.models.flat();
-    const wood = (w: number, h: number, d: number, hex: number, x: number, y: number, z: number): void => {
+    const wood = (w: number, h: number, d: number, hex: number, x: number, y: number, z: number, tilt = 0): void => {
       const mesh = new THREE.Mesh(this.kit.models.colorBox(w, h, d, hex), mat);
       mesh.position.set(x, y, z);
+      mesh.rotation.x = tilt;
       xbow.add(mesh);
     };
     const stock = fire ? 0x4a3428 : 0x845c32;
     const dark = fire ? 0x2a1c16 : 0x5c3c22;
+    const limbWood = fire ? 0x38241a : 0x6e4a28;
     const metal = fire ? 0xc45a28 : 0xb4b8c2;
     const bright = fire ? 0xffc46a : 0xe4e8f0;
-    // The tiller, grip at the origin: butt toward the player (+z), muzzle into the view (-z).
-    wood(0.06, 0.05, 0.2, dark, 0, 0, 0.1);
-    wood(0.074, 0.058, 0.09, stock, 0, -0.006, 0.2);
-    wood(0.05, 0.044, 0.26, stock, 0, 0.004, -0.14);
-    wood(0.016, 0.01, 0.32, dark, 0, 0.03, -0.06); // the groove
-    wood(0.04, 0.026, 0.048, metal, 0, 0.042, -0.02); // the lock
-    wood(0.018, 0.014, 0.018, fire ? 0xffe27a : 0xc8a24a, 0, 0.056, -0.01);
-    wood(0.055, 0.012, 0.02, metal, 0, 0.012, -0.3); // the stirrup
-    wood(0.012, 0.055, 0.016, metal, -0.026, 0.032, -0.31);
-    wood(0.012, 0.055, 0.016, metal, 0.026, 0.032, -0.31);
-    wood(0.052, 0.012, 0.014, bright, 0, 0.056, -0.318);
-    wood(0.08, 0.04, 0.05, dark, 0, 0.042, -0.18); // the riser the prod sits on
+    const brass = fire ? 0xffe27a : 0xc8a24a;
+    // The tiller, the lock at the origin: butt toward the player (+z), muzzle into the view (-z).
+    wood(0.068, 0.058, 0.3, stock, 0, 0, 0); // the body
+    wood(0.08, 0.086, 0.14, stock, 0, -0.014, 0.21); // the butt
+    wood(0.086, 0.094, 0.02, dark, 0, -0.014, 0.288); // its plate
+    wood(0.06, 0.052, 0.15, stock, 0, 0.002, -0.225); // the fore-end
+    wood(0.034, 0.02, 0.5, dark, 0, 0.035, -0.07); // the rail the bolt lies on
+    wood(0.046, 0.1, 0.05, dark, 0, -0.075, 0.07, -0.3); // the grip, leaning back
+    wood(0.014, 0.04, 0.014, metal, 0, -0.04, 0.0); // the trigger
+    wood(0.062, 0.03, 0.065, metal, 0, 0.033, 0.02); // the lock
+    wood(0.02, 0.012, 0.02, brass, 0, 0.054, 0.02); // the nut the string catches on
+    wood(0.09, 0.056, 0.07, dark, 0, 0.01, -0.2); // the mount the prod sits in
+    wood(0.1, 0.06, 0.012, metal, 0, 0.012, -0.165); // the iron collar behind it
+    wood(0.056, 0.026, 0.02, metal, 0, 0.0, -0.31); // the stirrup: its bridge
+    wood(0.012, 0.012, 0.075, metal, -0.036, 0.0, -0.345);
+    wood(0.012, 0.012, 0.075, metal, 0.036, 0.0, -0.345);
+    wood(0.084, 0.012, 0.012, bright, 0, 0.0, -0.382);
     const mark = (name: string, x: number, y: number, z: number): void => {
       const point = new THREE.Object3D();
       point.name = name;
       point.position.set(x, y, z);
       xbow.add(point);
     };
-    mark('muzzle', 0, 0.03, -0.32);
+    mark('muzzle', 0, 0.03, -0.3);
     mark('butt', 0, 0, 0.22);
-    mark('prod', 0, 0.062, -0.18);
+    mark('prod', 0, 0.046, -0.2);
     const prod = new THREE.Group();
-    prod.position.set(0, 0.032, -0.18);
+    prod.position.set(0, 0.022, -0.2);
     xbow.add(prod);
+    this.flex = [];
     const limb = (sign: number): THREE.Object3D => {
       let parent: THREE.Object3D = prod;
-      const leans = [0.1, 0.16, 0.22];
-      const lens = [0.12, 0.11, 0.09];
+      const leans = [0.12, 0.22, 0.34];
+      const lens = [0.1, 0.09, 0.08];
       for (let i = 0; i < leans.length; i++) {
         const joint = new THREE.Group();
-        // Mostly across the stock, with a little bend forward so the prod reads as a bow.
-        joint.rotation.y = sign * leans[i];
+        // Mostly across the stock; wound, the limbs bend forward so the prod reads as a bow.
+        joint.rotation.y = sign * leans[i] * 0.4;
+        joint.name = 'xj';
+        joint.userData.lean = sign * leans[i];
+        this.flex.push({ joint, sign, lean: leans[i] });
         parent.add(joint);
         const len = lens[i];
-        const thick = 0.05 - i * 0.01;
-        const mesh = new THREE.Mesh(this.kit.models.colorBox(len, thick, thick * 0.75, i === leans.length - 1 ? bright : stock), mat);
+        const thick = 0.044 - i * 0.006;
+        const mesh = new THREE.Mesh(this.kit.models.colorBox(len, thick, thick * 1.5, i === leans.length - 1 ? bright : limbWood), mat);
         mesh.position.x = sign * len * 0.5;
         joint.add(mesh);
         const end = new THREE.Group();
@@ -308,29 +330,37 @@ class AimView implements HeldView {
     };
     this.tipR = limb(1);
     this.tipL = limb(-1);
-    const stringBar = (): THREE.Mesh => new THREE.Mesh(this.kit.models.colorBox(1, 0.008, 0.008, 0xd2d2d2, 0.5), mat);
-    this.c1 = stringBar();
-    this.c2 = stringBar();
+    const stringBar = (name: string): THREE.Mesh => {
+      const m = new THREE.Mesh(this.kit.models.colorBox(1, 0.01, 0.01, 0xd8d4c8, 0.5), mat);
+      m.name = name;
+      return m;
+    };
+    this.c1 = stringBar('xs1');
+    this.c2 = stringBar('xs2');
     xbow.add(this.c1, this.c2);
     this.xbow = xbow;
     this.object.add(xbow);
     this.poseXbowString();
   }
 
-  /** The crossbow's string, from tip to tip, its middle drawn back along the stock by `vis`. */
+  /** The crossbow's string, from tip to tip, its middle drawn back along the rail by `vis`; the limbs bend forward as it comes. */
   private poseXbowString(): void {
-    const xbow = this.xbow;
-    if (!xbow || !this.tipL || !this.tipR || !this.c1 || !this.c2) return;
-    xbow.updateWorldMatrix(true, true);
-    this.tipL.getWorldPosition(V_A);
-    this.tipR.getWorldPosition(V_B);
-    xbow.worldToLocal(V_A);
-    xbow.worldToLocal(V_B);
-    // Above the prod, on the center of the stock. Winding pulls it back to the lock, so the bolt rides the groove instead of the limbs.
-    V_C.set(0, 0.095, -0.16 + this.vis * 0.16);
-    this.nockL.copy(V_C);
-    this.seg3(this.c1, V_A, V_C);
-    this.seg3(this.c2, V_C, V_B);
+    if (!this.xbow || !this.tipL || !this.tipR || !this.c1 || !this.c2) return;
+    for (const f of this.flex) f.joint.rotation.y = f.sign * f.lean * (0.4 + 0.6 * Math.max(0, this.vis));
+    this.stringXbow(this.xbow, this.tipL, this.tipR, this.c1, this.c2, this.vis, this.nockL);
+  }
+
+  /** Lays the two bars of a crossbow's string from tip to tip through the nock, `vis` of the way back (0 slack, 1 wound), and gives the nock. */
+  private stringXbow(root: THREE.Object3D, tipL: THREE.Object3D, tipR: THREE.Object3D, s1: THREE.Mesh, s2: THREE.Mesh, vis: number, nock: THREE.Vector3): void {
+    root.updateWorldMatrix(true, true);
+    tipL.getWorldPosition(V_A);
+    tipR.getWorldPosition(V_B);
+    root.worldToLocal(V_A);
+    root.worldToLocal(V_B);
+    // On the rail, in the middle of the stock. Winding pulls it back to the lock, so the bolt rides the rail instead of the limbs.
+    nock.set(0, 0.06, -0.2 + vis * 0.22);
+    this.seg3(s1, V_A, nock);
+    this.seg3(s2, nock, V_B);
   }
 
   /** The string is a unit-long bar along x that `seg` stretches between two points. */
@@ -351,7 +381,9 @@ class AimView implements HeldView {
    * returns what draws the string back by `pull` (0..1, may overshoot) and shows or hides the arrow nocked in it.
    */
   rigFigure(inner: THREE.Object3D): (pull: number, arrow: boolean) => void {
-    const root = inner.children[1];
+    if (this.def.crossbow) return this.rigCrossbowFigure(inner);
+    // (the group of the two bars is the last thing the model was given: the block bow comes before it)
+    const root = inner.children[inner.children.length - 1];
     const bars = root ? (root.children as THREE.Mesh[]) : [];
     const arrow = new THREE.Group();
     this.fillArrow(arrow);
@@ -368,6 +400,40 @@ class AimView implements HeldView {
       if (on) {
         arrow.position.set(n[0], n[1], 0);
         arrow.rotation.z = Math.atan2(-dir[1], -dir[0]);
+      }
+    };
+  }
+
+  /**
+   * A figure's crossbow is the block one (`inner` holds a copy of it): the string winds back along the rail and bends the limbs as it is drawn,
+   * and a bolt lies on the rail while it is wound.
+   */
+  private rigCrossbowFigure(inner: THREE.Object3D): (pull: number, arrow: boolean) => void {
+    const xbow = inner.getObjectByName('xbow3d');
+    const tipL = xbow?.getObjectByName('tipL');
+    const tipR = xbow?.getObjectByName('tipR');
+    const s1 = xbow?.getObjectByName('xs1') as THREE.Mesh | undefined;
+    const s2 = xbow?.getObjectByName('xs2') as THREE.Mesh | undefined;
+    if (!xbow || !tipL || !tipR || !s1 || !s2) return () => {};
+    const joints: THREE.Object3D[] = [];
+    xbow.traverse((o) => {
+      if (o.name === 'xj') joints.push(o);
+    });
+    const bolt = new THREE.Group();
+    bolt.name = 'bolt';
+    this.fillArrow(bolt);
+    bolt.scale.setScalar(BOLT / XS);
+    bolt.visible = false;
+    xbow.add(bolt);
+    const nock = new THREE.Vector3();
+    return (pull, on) => {
+      const v = Math.max(0, pull);
+      for (const j of joints) j.rotation.y = (j.userData.lean as number) * (0.4 + 0.6 * v);
+      this.stringXbow(xbow, tipL, tipR, s1, s2, pull, nock);
+      bolt.visible = on;
+      if (on) {
+        bolt.position.copy(nock);
+        bolt.quaternion.setFromUnitVectors(AXIS_X, V_FWD);
       }
     };
   }
@@ -407,7 +473,19 @@ class AimView implements HeldView {
   /** A figure's bow hangs relaxed and its crossbow is cocked, whatever the first-person one is doing just now. */
   forFigure(): void {
     this.string(this.def.crossbow ? 1 : 0);
-    const block = this.bow3d ?? this.xbow;
+    if (this.xbow) {
+      // A crossbow in a figure's hands is the block one too, cocked (see `rigFigure`), not the flat picture.
+      this.xbow.visible = true;
+      this.xbow.rotation.set(0, 0, 0);
+      this.vis = 1;
+      this.snap = true;
+      this.poseXbowString();
+      this.frameMesh.visible = false;
+      this.s1.visible = false;
+      this.s2.visible = false;
+      return;
+    }
+    const block = this.bow3d;
     if (!block) return;
     // The clone is taken after this. The figure keeps the picture and the flat string; the block weapon is the hand's.
     block.visible = false;
@@ -473,6 +551,10 @@ class AimView implements HeldView {
       arrowOn = !firing && d > 0.02 && this.vis > 0.08;
     } else if (xbow) {
       const target = firing ? pull : d;
+      if (this.snap) {
+        this.snap = false;
+        this.vis = target;
+      }
       this.vis += (target - this.vis) * Math.min(1, f.dt * 16);
       if (Math.abs(this.vis - target) < 0.004) this.vis = target;
       this.poseXbowString();
@@ -492,7 +574,7 @@ class AimView implements HeldView {
     const calm = viewmodel ? 1 - c * (bow ? 0.82 : 0.6) : 1;
     const edge = viewmodel ? (f.aspect - 16 / 9) * 0.16 : 0;
     if (bow) bow.rotation.set(0.34 - 0.16 * c, -0.22 + 0.1 * c, -0.3 + 0.12 * c);
-    if (xbow) xbow.rotation.set(0.2 - 0.06 * c, 0.2 - 0.08 * c, -0.05);
+    if (xbow) xbow.rotation.set(0.06 - 0.03 * c, 0.07 - 0.04 * c, -0.03);
     const pose = bow
       ? { x: -0.12 * c, y: 0.2 * c, z: 0.05 * c, yaw: 0.04 * c, roll: 0, zk: 0.16, yk: -0.03, pk: 0.26 }
       : { x: -0.1 * c, y: 0.1 * c + ready * 0.02, z: 0.04 * c, yaw: 0.02 * c, roll: -0.04 * (1 - c), zk: 0.14, yk: 0.03, pk: 0.22 };
@@ -535,7 +617,7 @@ class AimView implements HeldView {
       }
       this.arrow.position.copy(V_A);
       this.arrow.quaternion.setFromUnitVectors(AXIS_X, V_B);
-      this.arrow.scale.setScalar(1);
+      this.arrow.scale.setScalar(this.xbow ? BOLT : 1);
       this.arrow.visible = true;
       return;
     }

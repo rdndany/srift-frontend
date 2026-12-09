@@ -1,43 +1,7 @@
 import * as THREE from 'three';
-import { WHEEL_SLICES, type WheelView } from '@solrift/shared';
+import { WHEEL_TURN_SEC, type WheelView } from '@solrift/shared';
 import type { EntityLight } from './entityLight';
-
-const DIGIT_CELL = 18;
-const DIGIT_PAD = 8;
-/** Label height on the wheel. Width follows the glyph, so a 1 and a digit inside 10 are the same size. */
-const NUMBER_H = 0.16;
-const SINGLE_ASPECT = (3 * DIGIT_CELL + DIGIT_PAD) / (5 * DIGIT_CELL + DIGIT_PAD);
-const WIDE_ASPECT = (7 * DIGIT_CELL + DIGIT_PAD) / (5 * DIGIT_CELL + DIGIT_PAD);
-
-const SLICE = (Math.PI * 2) / WHEEL_SLICES.length;
-/** Outer edge of the paint. The single rim row starts here, with no gap. */
-const WEDGE_R = 1.16;
-/** Centre of the one border row. Its inner face sits on `WEDGE_R`. */
-const RIM_R = 1.215;
-/** Hub radius. Kept small so the slices stay the main thing. */
-const HUB_R = 0.26;
-
-/**
- * Paint of each multiplier, taken from the reference wheel. The 2 shares the blue of a 5.
- * Kept a little dull so the paint reads as old, not new.
- */
-const PAINT: Record<number, number> = {
-  1: 0xe5b83e,
-  2: 0x286ba4,
-  3: 0x36934d,
-  5: 0x286ba4,
-  10: 0xa83f9b,
-  20: 0xb83e32,
-};
-
-/** A 3 by 5 voxel digit. One string is a row, top first. */
-const DIGITS: Record<string, string[]> = {
-  '0': ['111', '101', '101', '101', '111'],
-  '1': ['010', '110', '010', '010', '111'],
-  '2': ['111', '001', '111', '100', '111'],
-  '3': ['111', '001', '111', '001', '111'],
-  '5': ['111', '100', '111', '001', '111'],
-};
+import { LABEL_Z, SLICE, buildWheelDisc, labelTexture, wheelLabels } from './townWheelDisc';
 
 /** The red marker, point down. The last row is the tip. Wider than one slice where it meets the rim. */
 const POINTER_ROWS = ['1111111', '1111111', '0111110', '0011100', '0011100', '0001000', '0001000'];
@@ -48,38 +12,69 @@ const POINTER_ROWS = ['1111111', '1111111', '0111110', '0011100', '0011100', '00
  */
 const restAngle = (index: number, seat: number): number => (index + seat) * SLICE;
 
-/** Centre angle of a slice, 0 at +X and increasing counter-clockwise. Clockwise from the top. */
-const sliceAngle = (index: number, across: number): number => Math.PI / 2 - (index + across) * SLICE;
+/**
+ * How far through its turn the disc is (0..1) after 	 of the way through the time. It is pushed hard,
+ * so it gets going within a blink, then it only loses speed: a long run and a slow crawl over the
+ * last slices, the way a heavy wheel does. Built once from its speed, so it has no jolt anywhere.
+ */
+const CURVE_N = 512;
+const SPIN_CURVE: Float32Array = (() => {
+  const out = new Float32Array(CURVE_N + 1);
+  let sum = 0;
+  let last = 0;
+  for (let i = 1; i <= CURVE_N; i++) {
+    const t = i / CURVE_N;
+    const rise = Math.min(1, t / 0.05);
+    const speed = rise * rise * (3 - 2 * rise) * (1 - t) ** 2.8;
+    sum += (last + speed) / 2;
+    last = speed;
+    out[i] = sum;
+  }
+  for (let i = 1; i <= CURVE_N; i++) out[i] /= sum;
+  return out;
+})();
+const spinEase = (t: number): number => {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const f = t * CURVE_N;
+  const i = Math.floor(f);
+  return SPIN_CURVE[i] + (SPIN_CURVE[i + 1] - SPIN_CURVE[i]) * (f - i);
+};
 
 interface Drawn {
   group: THREE.Group;
   /** The part that turns. The stand and the pointer stay put. */
   disc: THREE.Object3D;
+  /** The red marker, which is flicked by each peg as it goes by and swings back. */
+  flap: THREE.Object3D;
   from: number;
   to: number;
   toward: number;
+  /** When this spin began on our clock (ms), held steady between the server's coarse updates. */
+  t0: number;
+  lastSpin: number;
+  /** The marker's swing (rad), its speed, the slice the disc was on last frame and when that was. */
+  swing: number;
+  swingV: number;
+  cell: number;
+  at: number;
 }
 
 /**
- * The town wheel. Twenty-five wedges, a block rim, a worn hub and a red pointer, built to the
- * reference. The wedges, the rim and the hub turn together. The pointer and the stand do not.
+ * The town wheel. Twenty-five slices, a rim with a peg between each two, a worn hub and a red pointer, all built of voxels the size
+ * of a pixel of the game's own pictures (see `townWheelDisc.ts`). The disc turns; the pointer and the stand do not.
  */
 export class TownWheelMeshes {
   readonly group = new THREE.Group();
   private readonly drawn = new Map<string, Drawn>();
-  private readonly wear = wearTexture();
-  private readonly hubTex = hubTexture();
   private readonly box = new THREE.BoxGeometry(1, 1, 1);
-  private readonly wedgeGeos = WHEEL_SLICES.map((_, i) => wedgeGeometry(i));
-  private readonly numberTex = new Map<number, THREE.CanvasTexture>();
-  private readonly numberMats = new Map<number, THREE.MeshBasicMaterial>();
-  /** Same digit size for 1 and for 10. The two-digit plane is only wider, not shorter. */
-  private readonly digitGeo = new THREE.PlaneGeometry(NUMBER_H * SINGLE_ASPECT, NUMBER_H);
-  private readonly digitWideGeo = new THREE.PlaneGeometry(NUMBER_H * WIDE_ASPECT, NUMBER_H);
-  private readonly backGeo = new THREE.CircleGeometry(WEDGE_R, 48);
-  private readonly paintMats = new Map<number, THREE.MeshBasicMaterial>();
-  private readonly hubMat = new THREE.MeshBasicMaterial({ map: this.hubTex });
-  private readonly backMat = new THREE.MeshBasicMaterial({ color: 0x1c1612 });
+  /** The turning part: its shapes and its one picture, shared by every wheel. The light on it is the colour of its material. */
+  private readonly disc = buildWheelDisc();
+  private readonly discMat = new THREE.MeshBasicMaterial({ map: this.disc.texture });
+  /** The numbers: a plaque for each multiplier, shared by every wheel, and where each slice's goes. */
+  private readonly labels = wheelLabels();
+  private readonly plaques = new Map<number, { geo: THREE.PlaneGeometry; mat: THREE.MeshBasicMaterial }>();
+  private readonly nutRust = new THREE.MeshBasicMaterial({ color: 0x8c4a28 });
   private readonly rimMats = [0x3a2c24, 0x5c4032, 0x6e4e38, 0x4a3428, 0x7a5340, 0x2e2420].map((color) => new THREE.MeshBasicMaterial({ color }));
   private readonly boltMat = new THREE.MeshBasicMaterial({ color: 0xd2cbc0 });
   private readonly boltDark = new THREE.MeshBasicMaterial({ color: 0xaea49a });
@@ -91,23 +86,16 @@ export class TownWheelMeshes {
   private readonly mountMat = new THREE.MeshBasicMaterial({ color: 0x6e6a64 });
   private readonly mountDark = new THREE.MeshBasicMaterial({ color: 0x3e3a36 });
   /** Base colours before the sun, moon or a torch is applied. */
-  private readonly paintBase = new Map<number, THREE.Color>();
   private readonly rimBase = this.rimMats.map((m) => m.color.clone());
   private readonly solidBase = new Map<THREE.MeshBasicMaterial, THREE.Color>();
   private readonly tint = new THREE.Color();
   private env: EntityLight | null = null;
 
   constructor() {
-    for (const mult of [1, 2, 3, 5, 10, 20]) {
-      const color = PAINT[mult] ?? 0xe5b83e;
-      this.paintBase.set(mult, new THREE.Color(color));
-      this.paintMats.set(mult, new THREE.MeshBasicMaterial({ color, map: this.wear }));
-    }
-    for (const mat of [this.hubMat, this.backMat, this.boltMat, this.boltDark, this.spokeMat, this.nutMat, this.nutLite, this.redMat, this.redDark, this.mountMat, this.mountDark]) {
+    for (const mat of [this.nutRust, this.boltMat, this.boltDark, this.spokeMat, this.nutMat, this.nutLite, this.redMat, this.redDark, this.mountMat, this.mountDark]) {
       this.solidBase.set(mat, mat.color.clone());
     }
   }
-
   /** Lit by the same sun, moon, torches and lanterns as the figures and the signs. */
   setEnvironment(env: EntityLight): void {
     this.env = env;
@@ -128,23 +116,49 @@ export class TownWheelMeshes {
       d.group.position.set(v.x + 0.5, v.y + 2.55, v.z + 0.5);
       d.group.rotation.y = Math.PI;
       const rest = restAngle(v.index, v.seat);
+      const now = performance.now();
+      const turnMs = WHEEL_TURN_SEC * 1000;
       if (v.spin <= 0) {
         d.disc.rotation.z = rest;
         d.from = rest;
         d.toward = -1;
       } else {
+        // The server only says how far along it is every so often, in whole percents. Run our own clock
+        // off that and nudge it, so the disc moves a little every frame instead of in steps.
+        const told = now - v.spin * turnMs;
         if (d.toward !== v.index) {
           d.from = d.disc.rotation.z;
           d.toward = v.index;
           d.to = rest;
           while (d.from - d.to < Math.PI * 8) d.to -= Math.PI * 2;
+          d.t0 = told;
+          d.lastSpin = v.spin;
+        } else if (v.spin !== d.lastSpin) {
+          d.t0 += (told - d.t0) * 0.15;
+          d.lastSpin = v.spin;
         }
-        const k = 1 - (1 - Math.min(1, v.spin)) ** 3;
+        const k = spinEase((now - d.t0) / turnMs);
         d.disc.rotation.z = d.from + (d.to - d.from) * k;
       }
+      this.flick(d, now);
     }
     for (const [key, d] of this.drawn) if (!live.has(key)) this.remove(key, d);
     this.applyLight(views);
+  }
+
+  /** Each peg that passes under the marker knocks it aside; it springs back, so it ticks over the pegs and settles. */
+  private flick(d: Drawn, now: number): void {
+    const dt = Math.min(0.05, Math.max(0.001, (now - d.at) / 1000));
+    d.at = now;
+    const cell = Math.floor(d.disc.rotation.z / SLICE);
+    if (d.cell !== cell) {
+      if (Number.isFinite(d.cell) && Math.abs(cell - d.cell) < 40) d.swingV += 9;
+      d.cell = cell;
+    }
+    // A spring with a little friction: about three swings a second.
+    d.swingV += (-420 * d.swing - 15 * d.swingV) * dt;
+    d.swing = Math.min(0.38, Math.max(-0.1, d.swing + d.swingV * dt));
+    d.flap.rotation.z = d.swing;
   }
 
   /**
@@ -170,13 +184,11 @@ export class TownWheelMeshes {
       env.at(pick.x + 0.5, pick.y + 1, pick.z + 0.5, this.tint);
     }
     const L = this.tint;
-    for (const [mult, mat] of this.paintMats) {
-      const base = this.paintBase.get(mult);
-      if (base) mat.color.copy(base).multiply(L);
-    }
+    this.discMat.color.copy(L);
+    for (const p of this.plaques.values()) p.mat.color.copy(L);
+
     this.rimMats.forEach((mat, i) => mat.color.copy(this.rimBase[i]).multiply(L));
     for (const [mat, base] of this.solidBase) mat.color.copy(base).multiply(L);
-    for (const mat of this.numberMats.values()) mat.color.copy(L);
   }
 
   private block(
@@ -200,66 +212,28 @@ export class TownWheelMeshes {
 
   private make(): Drawn {
     const rotor = new THREE.Group();
-    const back = new THREE.Mesh(this.backGeo, this.backMat);
-    back.position.z = -0.01;
-    rotor.add(back);
-    WHEEL_SLICES.forEach((mult, i) => {
-      rotor.add(new THREE.Mesh(this.wedgeGeos[i], this.paintMats.get(mult)));
-      const wide = String(mult).length > 1;
-      const plane = new THREE.Mesh(wide ? this.digitWideGeo : this.digitGeo, this.numberMaterial(mult));
-      const a = sliceAngle(i, 0.5);
-      // Out near the rim, where the slice is wide enough for a two-digit label at full size.
-      const dist = 1.02;
-      plane.position.set(Math.cos(a) * dist, Math.sin(a) * dist, 0.15);
-      plane.rotation.z = a - Math.PI / 2;
-      rotor.add(plane);
-    });
-    this.hub(rotor);
-    this.rim(rotor);
+    for (const geo of this.disc.geos) rotor.add(new THREE.Mesh(geo, this.discMat));
+    for (const l of this.labels) {
+      const p = this.plaque(l.mult);
+      const m = new THREE.Mesh(p.geo, p.mat);
+      m.position.set(l.x, l.y, LABEL_Z);
+      m.rotation.z = l.rot;
+      rotor.add(m);
+    }
+    // the nut on the axle, standing out of the hub
+    this.block(rotor, 0, 0, 0.19, 0.13, 0.13, 0.06, this.nutRust);
 
     const group = new THREE.Group();
     group.add(rotor);
     this.stand(group);
-    this.pointer(group);
-    return { group, disc: rotor, from: restAngle(0, 0.18), to: restAngle(0, 0.18), toward: -1 };
-  }
-
-  /** A small worn disc with one large iron centre. No spokes. */
-  private hub(rotor: THREE.Group): void {
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(HUB_R, HUB_R, 0.08, 28), this.hubMat);
-    disc.rotation.x = Math.PI / 2;
-    disc.position.z = 0.07;
-    rotor.add(disc);
-    const iron = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.045, 24), this.boltDark);
-    iron.rotation.x = Math.PI / 2;
-    iron.position.z = 0.12;
-    rotor.add(iron);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 20), this.boltMat);
-    cap.rotation.x = Math.PI / 2;
-    cap.position.z = 0.15;
-    rotor.add(cap);
-  }
-
-  /** One ring of rusty blocks. The paint runs up to its inner face. */
-  private rim(rotor: THREE.Group): void {
-    const count = 48;
-    const radial = (RIM_R - WEDGE_R) * 2;
-    const tang = ((Math.PI * 2 * RIM_R) / count) * 0.98;
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2;
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      this.block(rotor, c * RIM_R, s * RIM_R, 0.06, radial, tang, 0.16, this.rimMats[i % this.rimMats.length], a);
-      if (i % 4 === 0) {
-        const br = RIM_R + radial * 0.45;
-        this.block(rotor, c * br, s * br, 0.13, 0.05, 0.05, 0.04, i % 8 === 0 ? this.boltMat : this.boltDark);
-      }
-    }
+    const flap = this.pointer(group);
+    const start = restAngle(0, 0.18);
+    return { group, disc: rotor, flap, from: start, to: start, toward: -1, t0: 0, lastSpin: 0, swing: 0, swingV: 0, cell: Number.NaN, at: performance.now() };
   }
 
   /**
    * A trestle behind the disc. Two skids, a post braced to them, and an iron fork on the axle.
-   * The disc occupies about z -0.02 to 0.16, so every piece of the stand stays behind z -0.02.
+   * The disc occupies z 0 to 0.24, so every piece of the stand stays behind z -0.02.
    */
   private stand(group: THREE.Group): void {
     const wood = (i: number) => this.rimMats[i % this.rimMats.length];
@@ -314,34 +288,38 @@ export class TownWheelMeshes {
     this.block(group, 0, -0.045, -0.038, 0.028, 0.028, 0.014, this.boltMat);
   }
 
-  /** A red block triangle on a grey mount. It does not turn with the wheel. */
-  private pointer(group: THREE.Group): void {
-    const cell = 0.04;
+  /** A red block triangle on a grey mount. It does not turn with the wheel, but it swings on its mount. */
+  private pointer(group: THREE.Group): THREE.Object3D {
+    const cell = 0.05;
     // The tip sits a little way onto the paint, past the rim.
-    const tip = 0.98;
+    const tip = 1.0;
     const cols = POINTER_ROWS[0].length;
+    const top = tip + POINTER_ROWS.length * cell + 0.05;
+    const flap = new THREE.Group();
+    flap.position.set(0, top, 0);
+    group.add(flap);
     POINTER_ROWS.forEach((row, j) => {
       const y = tip + (POINTER_ROWS.length - 1 - j) * cell;
       [...row].forEach((on, i) => {
         if (on !== '1') return;
         const edge = row[i - 1] !== '1' || row[i + 1] !== '1' || j === 0 || j === POINTER_ROWS.length - 1;
-        this.block(group, (i - (cols - 1) / 2) * cell, y, 0.2, cell * 0.94, cell * 0.94, 0.07, edge ? this.redDark : this.redMat);
+        this.block(flap, (i - (cols - 1) / 2) * cell, y - top, 0.2, cell * 0.94, cell * 0.94, 0.07, edge ? this.redDark : this.redMat);
       });
     });
-    const top = tip + POINTER_ROWS.length * cell;
     this.block(group, 0, top + 0.01, 0.12, 0.34, 0.1, 0.16, this.mountDark);
     this.block(group, 0, top + 0.1, 0.1, 0.22, 0.1, 0.14, this.mountMat);
     this.block(group, 0, top + 0.18, 0.08, 0.12, 0.08, 0.1, this.boltDark);
+    return flap;
   }
 
-  private numberMaterial(mult: number): THREE.MeshBasicMaterial {
-    const have = this.numberMats.get(mult);
-    if (have) return have;
-    const tex = digitTexture(mult);
-    this.numberTex.set(mult, tex);
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
-    this.numberMats.set(mult, mat);
-    return mat;
+  private plaque(mult: number): { geo: THREE.PlaneGeometry; mat: THREE.MeshBasicMaterial } {
+    let p = this.plaques.get(mult);
+    if (!p) {
+      const tex = labelTexture(mult);
+      p = { geo: new THREE.PlaneGeometry(tex.width, tex.height), mat: new THREE.MeshBasicMaterial({ map: tex.texture, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }) };
+      this.plaques.set(mult, p);
+    }
+    return p;
   }
 
   private remove(key: string, d: Drawn): void {
@@ -351,18 +329,16 @@ export class TownWheelMeshes {
 
   dispose(): void {
     this.box.dispose();
-    this.digitGeo.dispose();
-    this.digitWideGeo.dispose();
-    this.backGeo.dispose();
-    for (const geo of this.wedgeGeos) geo.dispose();
-    this.wear.dispose();
-    this.hubTex.dispose();
-    this.hubMat.dispose();
-    this.backMat.dispose();
-    for (const mat of this.paintMats.values()) mat.dispose();
+    for (const geo of this.disc.geos) geo.dispose();
+    this.disc.texture.dispose();
+    this.nutRust.dispose();
+    for (const p of this.plaques.values()) {
+      p.geo.dispose();
+      p.mat.map?.dispose();
+      p.mat.dispose();
+    }
+    this.discMat.dispose();
     for (const mat of this.rimMats) mat.dispose();
-    for (const tex of this.numberTex.values()) tex.dispose();
-    for (const mat of this.numberMats.values()) mat.dispose();
     this.boltMat.dispose();
     this.boltDark.dispose();
     this.spokeMat.dispose();
@@ -375,107 +351,3 @@ export class TownWheelMeshes {
   }
 }
 
-/** One slice: a wedge from just off the axle out to the inner rim. Index 0 sits across the top. */
-function wedgeGeometry(index: number): THREE.ExtrudeGeometry {
-  const gap = 0.006;
-  const a0 = Math.PI / 2 - (index + 1) * SLICE + gap;
-  const a1 = Math.PI / 2 - index * SLICE - gap;
-  const shape = new THREE.Shape();
-  shape.moveTo(Math.cos(a0) * 0.02, Math.sin(a0) * 0.02);
-  shape.absarc(0, 0, WEDGE_R, a0, a1, false);
-  shape.absarc(0, 0, 0.02, a1, a0, true);
-  return new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false, curveSegments: 3 });
-}
-
-/** A few light specks. The map is multiplied by the paint, so dark pixels turn into black dots. */
-function wearTexture(): THREE.CanvasTexture {
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const c = canvas.getContext('2d');
-  if (!c) throw new Error('no canvas');
-  c.fillStyle = '#f3f0e8';
-  c.fillRect(0, 0, size, size);
-  for (let i = 0; i < 14; i++) {
-    const x = (i * 19) % size;
-    const y = (i * 29) % size;
-    const shade = 196 + ((i * 17) % 36);
-    c.fillStyle = `rgb(${shade},${shade - 6},${shade - 14})`;
-    c.fillRect(x, y, 2, 2);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.generateMipmaps = false;
-  return tex;
-}
-
-/** Dirty cream wood with rust stains and a dark rim, for the hub cap. */
-function hubTexture(): THREE.CanvasTexture {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const c = canvas.getContext('2d');
-  if (!c) throw new Error('no canvas');
-  c.imageSmoothingEnabled = false;
-  c.fillStyle = '#e2d0b4';
-  c.fillRect(0, 0, size, size);
-  for (let i = 0; i < 6; i++) {
-    c.fillStyle = i % 2 === 0 ? '#b88958' : '#c9a67a';
-    c.fillRect(30 + (i * 53) % 160, 40 + (i * 37) % 140, 28, 18);
-  }
-  c.strokeStyle = '#8a6244';
-  c.lineWidth = 2;
-  c.beginPath();
-  c.moveTo(70, 90);
-  c.lineTo(150, 120);
-  c.moveTo(180, 70);
-  c.lineTo(120, 160);
-  c.stroke();
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  return tex;
-}
-
-/** Voxel digits at one cell size. A second digit makes the canvas wider, not the glyphs smaller. */
-function digitTexture(mult: number): THREE.CanvasTexture {
-  const text = String(mult);
-  const cell = DIGIT_CELL;
-  const cols = text.length * 3 + Math.max(0, text.length - 1);
-  const canvas = document.createElement('canvas');
-  canvas.width = cols * cell + DIGIT_PAD;
-  canvas.height = 5 * cell + DIGIT_PAD;
-  const c = canvas.getContext('2d');
-  if (!c) throw new Error('no canvas');
-  c.imageSmoothingEnabled = false;
-  c.clearRect(0, 0, canvas.width, canvas.height);
-  const originX = Math.floor((canvas.width - cols * cell) / 2);
-  const originY = Math.floor((canvas.height - 5 * cell) / 2);
-  const draw = (ox: number, oy: number, color: string, bleed: number): void => {
-    c.fillStyle = color;
-    let x = originX;
-    for (const ch of text) {
-      const rows = DIGITS[ch];
-      if (!rows) continue;
-      rows.forEach((row, j) => {
-        [...row].forEach((on, i) => {
-          if (on === '1') c.fillRect(x + i * cell + ox - bleed, originY + j * cell + oy - bleed, Math.max(1, cell - 1 + bleed * 2), Math.max(1, cell - 1 + bleed * 2));
-        });
-      });
-      x += 4 * cell;
-    }
-  };
-  draw(0, 0, '#1a120c', 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  return tex;
-}

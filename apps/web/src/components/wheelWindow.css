@@ -1,136 +1,411 @@
-/* The betting panel. The wheel itself stands in the town, so this stays at the bottom and leaves it in view. */
+/* The betting window at the town wheel, centred like the inventory and the other windows, with the room for the hotbar under it.
+   It wears the same bronze frame as the inventory, the shop and the party window (`.log-card.party-card`): a title plate on the top rim,
+   the close block on the corner, gold headings, sunken wells and bronze-edged buttons. */
 #wheel-layer {
   position: fixed;
   inset: 0;
   z-index: 95;
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 18px;
-  pointer-events: none;
-}
-#wheel-window {
-  pointer-events: auto;
-  width: min(94vw, 460px);
-  padding: 12px 14px 12px;
   box-sizing: border-box;
-  font-family: 'Monocraft', 'Courier New', monospace;
-  color: #f3e6c8;
-  background: linear-gradient(#3a2a1c, #1a120c);
-  border: 2px solid #1a0e08;
-  box-shadow:
-    inset 0 0 0 2px #8a5a32,
-    inset 0 0 0 3px #000,
-    0 12px 32px rgba(0, 0, 0, 0.7);
-}
-#wheel-window h3 {
-  margin: 0 0 4px;
-  font-size: 15px;
-  font-weight: 400;
-  text-align: center;
-  color: #ffd56a;
-  text-shadow: 1px 1px #000;
-}
-#wheel-window .ww-purse {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 0 6px;
-  font-size: 12px;
-  color: #f0d090;
-}
-#wheel-window .ww-note {
-  margin: 0 0 8px;
-  font-size: 11px;
-  line-height: 1.4;
-  text-align: center;
-  color: #c8b498;
-}
-#wheel-window .ww-nums,
-#wheel-window .ww-bets {
-  display: flex;
-  gap: 8px;
+  align-items: center;
   justify-content: center;
+  padding-bottom: 112px;
+  background: radial-gradient(ellipse at center, rgba(8, 6, 2, 0.4), rgba(0, 0, 0, 0.75));
 }
-#wheel-window .ww-bets {
-  margin: 0;
+#wheel-layer .ww-frame {
+  pointer-events: auto;
+  /* It is as tall as what is in it (the other windows are cut to the inventory's size). */
+  width: min(500px, calc(var(--hud-w, 100vw) * 0.94));
+  height: auto;
+  box-sizing: border-box;
+  padding-top: 16px;
+  font-family: 'Monocraft', 'Courier New', monospace;
 }
-#wheel-window .ww-nums {
-  margin-bottom: 8px;
+
+/* ---- the purse and the clock ---- */
+.ww-top {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 20px 6px;
 }
-#wheel-window .ww-nums button,
-#wheel-window .ww-bets button,
-#wheel-window .ww-close {
-  font-family: inherit;
-  font-size: 13px;
-  border: 2px solid #1a1408;
-  cursor: pointer;
+.ww-purse {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 12px;
+  background: linear-gradient(#1c1409, #0e0a05);
+  border: 2px solid;
+  border-color: #000 #5a4420 #5a4420 #000;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.5);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--w-dim, #a48f6a);
+  text-shadow: 1px 1px 0 #000;
 }
-#wheel-window .ww-nums button {
-  min-width: 52px;
-  padding: 6px 8px;
-  color: #1c1408;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+.ww-purse b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  font-size: 17px;
+  letter-spacing: 1px;
+  color: #fff0b0;
 }
-#wheel-window .ww-nums button.on {
-  outline: 2px solid #ffe9a8;
-}
-#wheel-window .ww-nums button:nth-child(n + 4) {
-  color: #f7f2e6;
-}
-#wheel-window .ww-bets input {
+.ww-clock {
   flex: 1;
   min-width: 0;
-  font-family: inherit;
-  font-size: 13px;
-  color: #f6edd4;
-  background: #24180e;
-  border: 2px solid #1a1408;
-  box-shadow: inset 0 0 0 1px #8a5a32;
-  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 12px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 2px solid;
+  border-color: #000 #3d2c12 #3d2c12 #000;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-align: center;
+  color: var(--w-text, #f1e4c8);
+  text-shadow: 1px 1px 0 #000;
 }
-#wheel-window .ww-bets button {
-  color: #f6edd4;
-  background: #3d4a28;
-  box-shadow: inset 0 0 0 1px #8aaa48;
-  padding: 6px 16px;
+.ww-clock.turning {
+  color: var(--w-gold-hi, #ffe49a);
 }
-#wheel-window .ww-nums button:disabled,
-#wheel-window .ww-bets button:disabled {
+.ww-clock i {
+  display: block;
+  height: 8px;
+  background: #0b0805;
+  border: 2px solid #000;
+  box-shadow: 0 0 0 1px #4f360f;
+}
+.ww-clock u {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#ffe27a, #d9a22c);
+  box-shadow: inset 0 1px 0 #fff4b8;
+  transition: width 0.25s linear;
+}
+.ww-clock.turning u {
+  background: linear-gradient(#e0806a, #b02a1c);
+  box-shadow: inset 0 1px 0 #ffb09a;
+}
+
+/* ---- the body ---- */
+.ww-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 20px 18px;
+}
+.ww-body .wow-head {
+  margin-top: 6px;
+}
+
+/* The five numbers: a card each, with the paint of its slices. */
+.ww-nums {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.ww-num {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px 6px;
+  cursor: pointer;
+  font: inherit;
+  color: #e9dcb6;
+  text-shadow: 1px 1px 0 #000;
+  background: linear-gradient(180deg, #2a2116, #130e08);
+  border: 2px solid var(--w-edge, #0b0806);
+  box-shadow: inset 2px 2px 0 0 #4a3a22, inset -2px -2px 0 0 #07050a;
+  transition: transform 0.1s ease;
+}
+.ww-num::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--acc);
+  opacity: 0.75;
+}
+.ww-num:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: inset 2px 2px 0 0 var(--acc), inset -2px -2px 0 0 #07050a, 0 0 10px color-mix(in srgb, var(--acc) 40%, transparent);
+}
+.ww-num.on {
+  background: linear-gradient(180deg, #3b2e1a, #1a130a);
+  box-shadow: inset 2px 2px 0 0 #fff0b0, inset -2px -2px 0 0 #b08a30, 0 0 14px color-mix(in srgb, var(--acc) 55%, transparent);
+}
+/* The block on each card: a square of the slice's paint in a dark frame, worn like the wheel's face, with a brass stud at each corner and the number in cream with a dark outline (as on the wheel). */
+.ww-plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  aspect-ratio: 1;
+  font-size: 26px;
+  line-height: 1;
+  color: #fff4d6;
+  text-shadow:
+    2px 0 #1e130c, -2px 0 #1e130c, 0 2px #1e130c, 0 -2px #1e130c,
+    2px 2px #1e130c, -2px 2px #1e130c, 2px -2px #1e130c, -2px -2px #1e130c,
+    0 4px 0 rgba(30, 19, 12, 0.55);
+  background:
+    linear-gradient(#e8b83a, #e8b83a) 4px 4px / 4px 4px no-repeat,
+    linear-gradient(#e8b83a, #e8b83a) calc(100% - 4px) 4px / 4px 4px no-repeat,
+    linear-gradient(#e8b83a, #e8b83a) 4px calc(100% - 4px) / 4px 4px no-repeat,
+    linear-gradient(#e8b83a, #e8b83a) calc(100% - 4px) calc(100% - 4px) / 4px 4px no-repeat,
+    conic-gradient(rgba(255, 255, 255, 0.09) 25%, transparent 0 50%, rgba(0, 0, 0, 0.09) 0 75%, transparent 0) 0 0 / 8px 8px,
+    linear-gradient(150deg, color-mix(in srgb, var(--acc) 78%, #fff), var(--acc) 45%, color-mix(in srgb, var(--acc) 72%, #000));
+  border: 3px solid #1e130c;
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--acc) 55%, #000),
+    inset 0 0 0 5px rgba(255, 255, 255, 0.16),
+    inset 0 -6px 0 0 rgba(0, 0, 0, 0.18),
+    0 3px 0 rgba(0, 0, 0, 0.5);
+}
+.ww-plate::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 7px;
+  width: 14px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.4);
+}
+.ww-plate em {
+  font-style: normal;
+  font-size: 15px;
+  margin: 6px 0 0 1px;
+  align-self: end;
+}
+.ww-plate {
+  grid-auto-flow: column;
+  justify-content: center;
+  align-content: center;
+}
+.ww-num:hover:not(:disabled) .ww-plate,
+.ww-num.on .ww-plate {
+  filter: brightness(1.12) saturate(1.1);
+}
+.ww-num.on .ww-plate {
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--acc) 55%, #000),
+    inset 0 0 0 5px rgba(255, 255, 255, 0.3),
+    inset 0 -6px 0 0 rgba(0, 0, 0, 0.18),
+    0 0 0 2px #fff0b0,
+    0 3px 0 2px rgba(0, 0, 0, 0.5);
+}.ww-num small {
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--w-dim, #a48f6a);
+}
+.ww-num.on small {
+  color: var(--w-gold-hi, #ffe49a);
+}
+
+/* The stake: a sunken box with a coin, and the gold button. */
+.ww-bets {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+.ww-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: linear-gradient(#17120d, #0b0805);
+  border: 2px solid;
+  border-color: #000 #5a4420 #5a4420 #000;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.5);
+}
+.ww-field:focus-within {
+  border-color: #000 var(--w-gold-hi, #ffe49a) var(--w-gold-hi, #ffe49a) #000;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.5), 0 0 8px rgba(255, 208, 100, 0.4);
+}
+.ww-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 0;
+  font: inherit;
+  font-size: 16px;
+  color: #fff0b0;
+  text-shadow: 1px 1px 0 #000;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+.ww-field input::placeholder {
+  color: #6f5f44;
+}
+.ww-bet {
+  flex: none;
+  min-width: 96px;
+  padding: 9px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #2a1a05;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: linear-gradient(#ffe27a, #d9a22c);
+  border: 2px solid #1a1008;
+  box-shadow: inset 2px 2px 0 0 #fff4b8, inset -2px -2px 0 0 #8a5e12, 0 3px 0 #3a2508;
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+.ww-bet:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.ww-bet:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 2px 2px 0 0 #fff4b8, inset -2px -2px 0 0 #8a5e12, 0 1px 0 #3a2508;
+}
+.ww-bet:disabled {
+  cursor: default;
+  filter: grayscale(0.85) brightness(0.65);
+  box-shadow: inset 2px 2px 0 0 #b9a770, inset -2px -2px 0 0 #4a3a12;
+}
+.ww-num:disabled {
+  cursor: default;
+  filter: grayscale(0.6) brightness(0.7);
+}
+
+/* The quick amounts: small bronze buttons, like Organize. */
+.ww-quick {
+  display: flex;
+  gap: 6px;
+}
+.ww-quick button {
+  flex: 1;
+  padding: 4px 6px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--w-gold, #f0bc4c);
+  text-shadow: 1px 1px 0 #000;
+  background: linear-gradient(145deg, #2a241c, #0e0c09);
+  border: 2px solid #6b4f1e;
+  box-shadow: inset 0 0 0 1px #000, inset 2px 2px 4px rgba(0, 0, 0, 0.6);
+}
+.ww-quick button:hover:not(:disabled) {
+  color: var(--w-gold-hi, #ffe49a);
+  border-color: var(--w-gold-hi, #ffe49a);
+  box-shadow: inset 0 0 0 1px #000, 0 0 8px rgba(255, 208, 100, 0.5);
+}
+.ww-quick button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.ww-quick button:disabled {
   opacity: 0.45;
   cursor: default;
 }
-#wheel-window .ww-row {
+
+/* What you have on it and what came up. */
+.ww-well {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 2px solid;
+  border-color: #000 #3d2c12 #3d2c12 #000;
+  box-shadow: inset 3px 3px 0 rgba(0, 0, 0, 0.45);
+}
+.ww-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
+  min-height: 24px;
   font-size: 11px;
-  color: #c8b498;
+  color: var(--w-dim, #a48f6a);
+  text-shadow: 1px 1px 0 #000;
 }
-#wheel-window .ww-row em {
+.ww-row > span {
+  flex: none;
+  min-width: 82px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--w-gold, #f0bc4c);
+}
+.ww-row em {
   font-style: normal;
-  color: #8c7a64;
+  color: #8a7650;
 }
-#wheel-window .ww-row b,
-#wheel-window .ww-row i {
+.ww-row b,
+.ww-row i {
   font-style: normal;
   font-weight: 400;
-  padding: 2px 6px;
-  border: 2px solid #1a1408;
+  color: #fff4d6;
+  text-shadow: 1px 0 #1e130c, -1px 0 #1e130c, 0 1px #1e130c, 0 -1px #1e130c, 1px 1px #1e130c, -1px -1px #1e130c, 1px -1px #1e130c, -1px 1px #1e130c;
+  background:
+    conic-gradient(rgba(255, 255, 255, 0.09) 25%, transparent 0 50%, rgba(0, 0, 0, 0.09) 0 75%, transparent 0) 0 0 / 8px 8px,
+    linear-gradient(150deg, color-mix(in srgb, var(--acc) 78%, #fff), var(--acc) 45%, color-mix(in srgb, var(--acc) 72%, #000));
+  border: 2px solid #1e130c;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acc) 55%, #000), inset 0 0 0 3px rgba(255, 255, 255, 0.16), 0 2px 0 rgba(0, 0, 0, 0.5);
+}.ww-row b {
+  padding: 2px 7px;
 }
-#wheel-window .ww-result {
+.ww-row b small {
+  font-size: 11px;
+  opacity: 0.85;
+}
+.ww-row i {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 4px;
+}
+
+.ww-result {
   min-height: 18px;
-  margin: 8px 0 0;
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
   text-align: center;
-  font-size: 13px;
-  color: #ffe9a8;
+  color: var(--w-gold-hi, #ffe49a);
+  text-shadow: 1px 1px 0 #000;
 }
-#wheel-window .ww-close {
-  display: block;
-  margin: 8px auto 0;
-  padding: 4px 12px;
-  color: #f6edd4;
-  background: #4a3020;
-  box-shadow: inset 0 0 0 1px #a07040;
+.ww-result.bad {
+  color: #ffb8a0;
+}
+
+@media (max-width: 520px) {
+  .ww-top {
+    flex-direction: column;
+  }
+  .ww-purse {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ww-num small {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ww-num,
+  .ww-bet,
+  .ww-clock u {
+    transition: none;
+  }
 }

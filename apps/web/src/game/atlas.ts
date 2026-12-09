@@ -1622,6 +1622,44 @@ PAINTERS.beacon_side = (x, y, r) => {
   return jitter([128, 206, 226], 8, r);
 };
 
+// ---- the betting stone at the town wheels: a dark cabinet in a brass frame, a window with the five paints, and a coin slot ----
+const BRASS: RGB = [214, 164, 52];
+const WHEEL_PAINTS: RGB[] = [[240, 194, 36], [58, 159, 52], [45, 98, 180], [176, 64, 184], [214, 60, 38]];
+PAINTERS.wheel_stone_side = (x, y, r) => {
+  if (x === 0 || y === 0 || x === 15 || y === 15) return jitter([30, 20, 12], 3, r);
+  if (x === 1 || y === 1 || x === 14 || y === 14) return jitter(shade(BRASS, x === 1 || y === 1 ? 1.18 : 0.68), 4, r);
+  if ((x === 2 || x === 13) && (y === 2 || y === 13)) return jitter([255, 224, 122], 4, r);
+  // the window: five cells, one for each paint, with a dark sill under them
+  if (y >= 3 && y <= 6 && x >= 3 && x <= 12) {
+    const c = WHEEL_PAINTS[Math.floor((x - 3) / 2)];
+    const k = y === 3 ? 1.22 : y === 6 ? 0.66 : (x - 3) % 2 === 1 ? 0.86 : 1;
+    return jitter(shade(c, k), 5, r);
+  }
+  if ((y === 2 || y === 7) && x >= 3 && x <= 12) return jitter([16, 11, 8], 3, r);
+  if (x === 2 && y >= 3 && y <= 6) return jitter([16, 11, 8], 3, r);
+  if (x === 13 && y >= 3 && y <= 6) return jitter([16, 11, 8], 3, r);
+  // the coin slot, in a brass lip
+  if (y === 9 && x >= 5 && x <= 10) return jitter(shade(BRASS, 1.1), 4, r);
+  if (y >= 10 && y <= 11 && x >= 5 && x <= 10) return x === 5 || x === 10 ? jitter(shade(BRASS, 0.6), 4, r) : jitter([6, 4, 4], 2, r);
+  if (y === 12 && x >= 5 && x <= 10) return jitter(shade(BRASS, 0.72), 4, r);
+  // the cabinet: dark wood with a faint grain
+  const grain = vnoise(x * 0.4, y * 1.6, 3, 940);
+  return jitter(shade([58, 40, 26], 0.84 + grain * 0.32), 4, r);
+};
+PAINTERS.wheel_stone_top = (x, y, r) => {
+  if (x === 0 || y === 0 || x === 15 || y === 15) return jitter([30, 20, 12], 3, r);
+  if (x === 1 || y === 1 || x === 14 || y === 14) return jitter(shade(BRASS, x === 1 || y === 1 ? 1.18 : 0.68), 4, r);
+  const d = Math.hypot(x - 7.5, y - 7.5);
+  if (d < 4.4) {
+    if (d > 3.4) return jitter([158, 104, 20], 4, r);
+    const bar = (x === 7 || x === 8) && y >= 5 && y <= 10;
+    if (bar) return jitter([186, 130, 24], 4, r);
+    return jitter(x + y < 14 ? [255, 226, 110] : [240, 188, 50], 5, r);
+  }
+  if (d < 5.4) return jitter([22, 15, 9], 3, r);
+  const grain = vnoise(x * 0.4, y * 1.6, 3, 941);
+  return jitter(shade([58, 40, 26], 0.84 + grain * 0.32), 4, r);
+};
 // ---- the workshop of the pale oak cottage: barrel, blast furnace, cauldron, brewing stand ----
 const BARREL_WOOD: RGB = [122, 90, 52];
 const HOOP: RGB = [66, 68, 76];

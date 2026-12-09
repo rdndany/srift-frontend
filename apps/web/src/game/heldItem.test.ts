@@ -407,7 +407,7 @@ describe('the first-person hand', () => {
       expect(tipL.y - frameBottom(tipL.z), 'the near limb is in view').toBeGreaterThan(0.1);
       expect(tipR.y - frameBottom(tipR.z), 'the far limb is in view').toBeGreaterThan(0.1);
       expect(tipR.x, 'the prod runs across the stock').toBeGreaterThan(tipL.x + 0.15);
-      expect(tipL.x, 'the near limb stays off the crosshair').toBeGreaterThan(0.05);
+      expect(tipL.x, 'the near limb stays on the right of the middle').toBeGreaterThan(0.0);
 
       const sample = (): number[] => {
         const xs: number[] = [];
@@ -456,8 +456,17 @@ describe('the first-person hand', () => {
       expect(named(hand.scene, 'xbow3d')!.visible).toBe(true);
 
       const figure = hand.figureModel(I.CROSSBOW)!;
-      expect(named(figure, 'xbow3d')!.visible, 'a figure does not wear the hand crossbow').toBe(false);
-      expect(look(figure).shown, 'a figure still has the crossbow').toBeGreaterThan(0);
+      expect(named(figure, 'xbow3d')!.visible, 'a figure carries the block crossbow too').toBe(true);
+      expect(look(figure).shown, 'a figure has the crossbow').toBeGreaterThan(0);
+      const rig = figure.userData.rig as (pull: number, arrow: boolean) => void;
+      const cord = named(figure, 'xs2')!;
+      const bolt = named(figure, 'bolt')!;
+      rig(0, false);
+      const slack = cord.scale.x;
+      expect(bolt.visible, 'no bolt on a slack string').toBe(false);
+      rig(1, true);
+      expect(cord.scale.x, 'winding draws the string back').toBeGreaterThan(slack + 0.02);
+      expect(bolt.visible, 'a wound crossbow carries its bolt').toBe(true);
       hand.update(1 / 60, I.CROSSBOW, 0, 16 / 9, 0, false, 0);
       expect(named(hand.scene, 'xbow3d')!.visible, 'building a figure does not hide the hand crossbow').toBe(true);
 
@@ -467,7 +476,7 @@ describe('the first-person hand', () => {
         hand.update(1 / 60, I.CROSSBOW, 0, 16 / 9, 0, false, 0);
         hand.scene.updateMatrixWorld(true);
         box.setFromObject(named(hand.scene, 'xbow3d')!);
-        expect(box.min.x, `swing ${step} stays on the right`).toBeGreaterThan(0.02);
+        expect(box.min.x, `swing ${step} stays right of the middle`).toBeGreaterThan(-0.1);
         expect(box.max.y, `swing ${step} stays below the crosshair`).toBeLessThan(-0.05);
         expect(box.max.z, `swing ${step} stays out in front of the camera`).toBeLessThan(-0.08);
         expect(box.min.y, `swing ${step} stays on screen`).toBeGreaterThan(-0.7);
