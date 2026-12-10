@@ -321,25 +321,40 @@ const ENDER_SKINS: Record<string, Painter> = {
     if (rect(x, y, 4, 11, 11, 12)) return (x + y) % 2 === 0 ? [3, 2, 6] : [12, 8, 18]; // a mouth of teeth-like dark
     return jit(mul([22, 18, 28], lit(x, y, 0.5)), 4, x, y, 44);
   },
+  // Looked in the eye: the jaw gapes (a black pit with a violet glow at the back) and the brow comes down.
+  ender_face_angry: (x, y) => {
+    if (rect(x, y, 2, 4, 13, 5)) return [34, 28, 44];
+    if (rect(x, y, 3, 9, 12, 15)) return y >= 14 ? [92, 30, 130] : y >= 13 ? [44, 14, 62] : (x + y) % 2 === 0 ? [3, 2, 6] : [8, 5, 12];
+    return jit(mul([22, 18, 28], lit(x, y, 0.5)), 4, x, y, 44);
+  },
   ender_eye: (x) => {
     const d = Math.abs(x - 7.5) / 7.5;
     return mix([252, 226, 255], [186, 56, 250], Math.min(1, d * 1.2));
   },
 };
 
-export function endermanRig(): Part[] {
+/**
+ * `carry`: the block it holds in its arms (a skin painted from that block's picture, and whether the picture has holes in it, like a flower's);
+ * the arms come up and hold it out in front of the chest instead of swinging. `angry`: its mouth hangs open (it has been looked in the eye).
+ */
+export function endermanRig(carry: { skin: string; cutout: boolean } | null = null, angry = false): Part[] {
   const rig: Part[] = [];
   const add = (part: Part): number => rig.push(part) - 1;
-  const head = add({ size: [0.5, 0.5, 0.5], at: [0, 2.65, 0], skin: 'ender_skin', front: 'ender_face', isHead: true });
+  const head = add({ size: [0.5, 0.5, 0.5], at: [0, 2.65, 0], skin: 'ender_skin', front: angry ? 'ender_face_angry' : 'ender_face', isHead: true });
   for (const s of [-1, 1]) add({ size: [0.17, 0.055, 0.015], at: [s * 0.135, -0.03, -0.256], skin: 'ender_eye', of: head, flat: true, glow: true });
   add({ size: [0.5, 0.9, 0.25], at: [0, 1.9, 0], skin: 'ender_torso' });
   add({ size: [0.44, 0.14, 0.22], at: [0, 1.5, 0], skin: 'ender_skin', flat: true });
-  // Arms, longer than the legs are tall: upper arm, forearm, a long hand.
+  // Arms, longer than the legs are tall: upper arm, forearm, a long hand. Carrying, they reach forward and meet round the block.
   for (const s of [-1, 1]) {
-    const arm = add({ size: [0.13, 0.66, 0.13], at: [s * 0.34, 2.3, 0], skin: 'ender_skin', hang: true, swing: s * 0.5, strike: 1 });
-    const fore = add({ size: [0.12, 0.62, 0.12], at: [0, -0.66, 0], skin: 'ender_skin', hang: true, of: arm, rotX: -0.12 });
+    const arm = add(
+      carry
+        ? { size: [0.13, 0.66, 0.13], at: [s * 0.32, 2.3, 0], skin: 'ender_skin', hang: true, rotX: 0.7, strike: 1 }
+        : { size: [0.13, 0.66, 0.13], at: [s * 0.34, 2.3, 0], skin: 'ender_skin', hang: true, swing: s * 0.5, strike: 1 },
+    );
+    const fore = add({ size: [0.12, 0.62, 0.12], at: [0, -0.66, 0], skin: 'ender_skin', hang: true, of: arm, rotX: carry ? 0.55 : -0.12 });
     add({ size: [0.11, 0.2, 0.11], at: [0, -0.62, 0], skin: 'ender_skin', hang: true, of: fore, flat: true });
   }
+  if (carry) add({ size: [0.5, 0.5, 0.5], at: [0, 1.74, -0.78], skin: carry.skin, cutout: carry.cutout });
   // Legs: thigh, a knee that folds, shin, foot.
   for (const s of [-1, 1]) {
     const thigh = add({ size: [0.17, 0.74, 0.17], at: [s * 0.11, 1.45, 0], skin: 'ender_skin', hang: true, swing: s });

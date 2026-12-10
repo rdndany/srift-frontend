@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ATTACK_ANIM, BOSS_ANIM, BOSS_WINDUP, DYE_RGB, MOBS, NPCS, getItem, variantLevel, variantProfession, type MobKind, type Profession } from '@solrift/shared';
+import { ATTACK_ANIM, BOSS_ANIM, BOSS_WINDUP, BLOCKS, DYE_RGB, MOBS, NPCS, TILE_NAMES, getItem, variantLevel, variantProfession, type MobKind, type Profession } from '@solrift/shared';
 import type { ArrowLike, MobLike } from './clientSession';
 import type { EntityLight } from './entityLight';
 import { ArcaneBoltView, FireballView, type FireParticles, type SpellView } from './fireFx';
@@ -185,6 +185,39 @@ NPCS.forEach((n, i) => {
 });
 SKINS.npc_iron = plain([172, 176, 188], 8, 130);
 const texCache = new Map<string, THREE.CanvasTexture>();
+/** The clear parts of a skin that has holes in it (a carried flower), as the alpha of its 16 x 16 picture. Every other skin is solid. */
+const SKIN_ALPHA = new Map<string, Uint8ClampedArray>();
+
+/**
+ * What an enderman carrying this block looks like: a skin cut from the block's own picture (its side), and whether that picture has
+ * clear parts (a flower, a mushroom). Null for something that is not a block.
+ */
+function carryLook(id: number): { skin: string; cutout: boolean } | null {
+  const def = BLOCKS[id];
+  if (!def) return null;
+  const name = `carry_${id}`;
+  let cutout = SKIN_ALPHA.has(name);
+  if (!SKINS[name]) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 16;
+    const ctx = c.getContext('2d')!;
+    paintTile(ctx, TILE_NAMES[def.tiles.side] ?? 'stone', 0);
+    const px = ctx.getImageData(0, 0, 16, 16).data;
+    const alpha = new Uint8ClampedArray(px.length);
+    for (let i = 0; i < px.length; i += 4) {
+      // (A tile painted to be tinted by the biome has a nearly solid alpha: that is solid here.)
+      alpha[i + 3] = px[i + 3]! >= 248 ? 255 : px[i + 3]! < 128 ? 0 : px[i + 3]!;
+      if (alpha[i + 3] === 0) cutout = true;
+    }
+    SKINS[name] = (x, y) => {
+      const o = (y * 16 + x) * 4;
+      return [px[o]!, px[o + 1]!, px[o + 2]!];
+    };
+    if (cutout) SKIN_ALPHA.set(name, alpha);
+  }
+  return { skin: name, cutout };
+}
+
 function skin(name: string): THREE.CanvasTexture {
   let t = texCache.get(name);
   if (t) return t;
@@ -193,6 +226,7 @@ function skin(name: string): THREE.CanvasTexture {
   const ctx = c.getContext('2d')!;
   const img = ctx.createImageData(16, 16);
   const paint = SKINS[name];
+  const clear = SKIN_ALPHA.get(name);
   for (let y = 0; y < 16; y++)
     for (let x = 0; x < 16; x++) {
       const p = paint(x, y);
@@ -200,7 +234,7 @@ function skin(name: string): THREE.CanvasTexture {
       img.data[o] = Math.max(0, Math.min(255, p[0]));
       img.data[o + 1] = Math.max(0, Math.min(255, p[1]));
       img.data[o + 2] = Math.max(0, Math.min(255, p[2]));
-      img.data[o + 3] = 255;
+      img.data[o + 3] = clear ? clear[o + 3]! : 255;
     }
   ctx.putImageData(img, 0, 0);
   t = new THREE.CanvasTexture(c);
@@ -966,11 +1000,17 @@ function buildView(kind: MobKind, key: number, gear: readonly number[] = []): Vi
   let flames: View['parts'] | undefined;
   const coats = COAT[kind];
   const coat = coats?.[variant] ?? coats?.[0];
-  const base = kind === 'armor_stand' ? standRig(variant, gear) : kind === 'rabbit' ? rabbitRig(RABBIT_COATS[variant] ?? 'brown') : kind === 'villager' ? villagerRig(variantProfession(variant), variantLevel(variant)) : kind === 'npc' ? npcRig(variant) : RIGS[kind];
+  // (An enderman's `gear` is what it carries and whether it is angry: see `sync`.)
+  const base = kind === 'armor_stand' ? standRig(variant, gear) : kind === 'enderman' ? endermanRig(gear[0] ? carryLook(gear[0]) : null, gear[1] === 1) : kind === 'rabbit' ? rabbitRig(RABBIT_COATS[variant] ?? 'brown') : kind === 'villager' ? villagerRig(variantProfession(variant), variantLevel(variant)) : kind === 'npc' ? npcRig(variant) : RIGS[kind];
   const rig = coat && coats && coat !== coats[0] ? tintRig(base, coats[0], coat) : base;
   for (const def of rig) {
     const base = skin(kind === 'sheep' && def.skin === 'sheep_wool' ? (shorn ? 'sheep_shorn' : variant > 0 ? `sheep_wool_${variant}` : def.skin) : def.skin);
-    const mk = (map: THREE.Texture) => (def.alpha ? new THREE.MeshBasicMaterial({ map, transparent: true, opacity: def.alpha, depthWrite: false }) : new THREE.MeshBasicMaterial({ map }));
+    const mk = (map: THREE.Texture) =>
+      def.alpha
+        ? new THREE.MeshBasicMaterial({ map, transparent: true, opacity: def.alpha, depthWrite: false })
+        : def.cutout
+          ? new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide })
+          : new THREE.MeshBasicMaterial({ map });
     // BoxGeometry face order: +x, -x, +y, -y, +z, -z. The mob faces -Z, so the face goes on index 5.
     if (def.flame !== undefined) {
       // A flame: shared geometry and materials; it has none of its own to free.
@@ -1001,7 +1041,7 @@ function buildView(kind: MobKind, key: number, gear: readonly number[] = []): Vi
   const height = MOBS[kind].height;
   const arch = archetypeOf(kind) ?? guessArchetype(rig, height);
   group.rotation.order = 'YXZ';
-  const view: View = { variant: key, gearKey: kind === 'armor_stand' ? gear.join(',') : '', heart, group, parts, flames, rig: classifyRig(rig, arch, height), arch };
+  const view: View = { variant: key, gearKey: kind === 'armor_stand' || kind === 'enderman' ? gear.join(',') : '', heart, group, parts, flames, rig: classifyRig(rig, arch, height), arch };
   if (kind === 'npc') {
     const plate = new THREE.Sprite(new THREE.SpriteMaterial({ map: plateTexture(variant), transparent: true, toneMapped: false, fog: false }));
     plate.scale.set(1.6, 0.36, 1);
@@ -1169,7 +1209,7 @@ export class MobRenderer {
       }
       let v = this.views.get(m.id);
       const key = m.variant + (m.sheared ? SHORN : 0);
-      const worn = m.kind === 'armor_stand' ? (m.gear ?? []) : [];
+      const worn = m.kind === 'armor_stand' ? (m.gear ?? []) : m.kind === 'enderman' ? [m.dead ? 0 : (m.carried ?? 0), m.aggro && !m.dead ? 1 : 0] : [];
       const gearKey = worn.join(',');
       if (v && (v.variant !== key || (v.gearKey ?? '') !== gearKey)) {
         // Dyed, a new pose, or a new piece on an armor stand: rebuild, keeping the heading.

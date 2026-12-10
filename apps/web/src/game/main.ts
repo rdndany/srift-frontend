@@ -29,6 +29,7 @@ import {
   type InputFrame,
   type PlayerSave,
   getItem,
+  offhandStabsWith,
   CraftingMenu,
   I,
   MOUNTS,
@@ -675,7 +676,10 @@ export async function startGame(opts: StartOptions = {}): Promise<() => void> {
     const use = session.held ? getItem(session.held.id).use : undefined;
     return use === 'bow' || use === 'crossbow';
   };
-  const hasStabDagger = (): boolean => session.offhand.get(0)?.id === I.DAGGER;
+  // (Only with an empty main hand or a bow or crossbow in it: any other item keeps its own left click and its own animation. The server decides the same, see `offhandStabsWith`.)
+  // (An empty hand aimed at a block punches it, to mine it: the stab is for the air and for mobs. A mob in the way clears the block target.)
+  const hasStabDagger = (): boolean =>
+    session.offhand.get(0)?.id === I.DAGGER && offhandStabsWith(session.held?.id ?? 0) && !(!session.held && session.target);
   /** The bow is put away and the dagger is out. */
   const stabbing = (): boolean => stabClock < STAB_HOLD && bowHeld() && hasStabDagger() && session.bowDraw < 0.02;
   /** A left click stabs: the dagger is in the off hand and a bow is not already drawn. */

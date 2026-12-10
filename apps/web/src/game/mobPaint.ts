@@ -66,6 +66,8 @@ export interface Part {
   nock?: boolean;
   /** One plain material (not a shade for every side): a small detail that is not worth six draw calls. */
   flat?: boolean;
+  /** Its picture has holes in it (a flower carried in the arms): what is clear in the skin is left clear (see `skin` in mobRenderer.ts). */
+  cutout?: boolean;
   /** A knee or an elbow: with `of` a swinging limb, it folds back this much (radians per radian) while that limb swings back. */
   bend?: number;
   /** Shines by itself (eyes in the dark): not shaded by the light around the mob. */

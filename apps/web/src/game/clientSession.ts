@@ -33,6 +33,8 @@ export interface MobLike {
   elite?: boolean;
   /** Hunting someone. Absent, or false, when it is at rest. */
   aggro?: boolean;
+  /** The block an enderman carries in its arms (a block id); absent or 0 when it carries nothing. */
+  carried?: number;
 }
 
 export interface ArrowLike {

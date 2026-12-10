@@ -1036,6 +1036,7 @@ export class RemoteSession implements ClientSession {
       o.maxHealth = v.mx;
       o.elite = v.el === 1;
       o.aggro = v.ag === 1;
+      o.carried = v.cb ?? 0;
       o.fuse = v.fuse;
       o.fuseFraction = v.fuse < 0 ? 0 : Math.min(1, v.fuse / 1.5);
       list.push(o);

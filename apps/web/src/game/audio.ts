@@ -1010,6 +1010,13 @@ export class GameAudio {
       this.blip(5200, 0.6, 1.4, 0.35 * v, 'highpass', 0.6);
       return;
     }
+    if (action === 'stare') {
+      // An enderman that has been looked in the eye: a long, rising shriek over a growl.
+      this.voice('sawtooth', 520 * r, 1250, 0.85, 0.32 * v, 2600, 55);
+      this.voice('square', 260 * r, 620, 0.85, 0.14 * v, 1800, 38);
+      this.voice('sawtooth', 110 * r, 80, 0.9, 0.2 * v, 500, 12);
+      return;
+    }
     if (action === 'shoot') {
       // The string snapping: a hard pluck falling in pitch with a thump under it, the whip of the limbs, and the air of the arrow leaving.
       this.voice('triangle', 300 * r, 120, 0.1, 0.34 * v);
